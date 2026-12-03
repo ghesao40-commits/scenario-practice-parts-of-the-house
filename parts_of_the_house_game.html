@@ -1,0 +1,3110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parts of the House — Family Builder</title>
+  <!-- Optional non-blocking Storybook Fonts with rounded system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. BASE & THEME VARIABLES
+       ========================================================================= */
+    :root {
+      --font-display: 'Fredoka', 'Arial Rounded MT Bold', 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+      --amber-950: #451a03;
+      --amber-900: #78350f;
+      --amber-800: #92400e;
+      --amber-700: #b45309;
+      --amber-400: #fbbf24;
+      --amber-300: #fcd34d;
+      --amber-200: #fde68a;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+      --wood-outer: #784421;
+      --wood-border: #542e14;
+      --wood-inner: #5c3317;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: var(--font-body);
+      color: var(--amber-950);
+      background: linear-gradient(180deg, #bde8ff 0%, #e4f6ff 55%, #b8e994 55%, #8fd16a 100%);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+      margin: 0;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. DECORATIVE SKY ELEMENTS
+       ========================================================================= */
+    .sky-decor {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 260px;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .sun {
+      position: absolute;
+      top: 16px;
+      right: 28px;
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: #fcd34d;
+      border: 4px solid #fde68a;
+      box-shadow: 0 0 40px 12px rgba(253, 224, 71, 0.55);
+    }
+
+    @keyframes floatCloud {
+      0%, 100% { transform: translateX(-10px); }
+      50% { transform: translateX(18px); }
+    }
+
+    .cloud {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .cloud-1 {
+      top: 28px;
+      left: 24px;
+      width: 132px;
+      animation: floatCloud 14s ease-in-out infinite;
+    }
+
+    .cloud-2 {
+      top: 62px;
+      left: 34%;
+      width: 118px;
+      color: rgba(255, 255, 255, 0.75);
+      animation: floatCloud 10s ease-in-out infinite reverse;
+    }
+
+    @keyframes smokeRise {
+      0% { transform: translateY(0) scale(0.7); opacity: 0.75; }
+      100% { transform: translateY(-28px) scale(1.4); opacity: 0; }
+    }
+
+    .smoke-1 { animation: smokeRise 3s ease-out infinite; }
+    .smoke-2 { animation: smokeRise 3s ease-out 1.5s infinite; }
+
+    /* =========================================================================
+       3. MAIN APP LAYOUT & PANELS
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Fallback expanded view when native Fullscreen API is blocked by iframe policy */
+    body.is-expanded .app-shell {
+      max-width: 100%;
+      padding: 8px 10px 16px;
+    }
+
+    .preview-banner {
+      background: #4f46e5;
+      color: #ffffff;
+      border: 2px solid #a5b4fc;
+      border-radius: 18px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+    }
+
+    .preview-banner-text {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 24px;
+      border: 2px solid rgba(253, 230, 138, 0.95);
+      box-shadow: 0 10px 24px rgba(120, 53, 15, 0.1);
+    }
+
+    /* =========================================================================
+       4. HEADER BAR & BUTTONS
+       ========================================================================= */
+    .top-header {
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fb7185, #fb923c);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(244, 63, 94, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+      font-weight: 700;
+      color: var(--amber-900);
+      line-height: 1.15;
+    }
+
+    .locked-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: #d1fae5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.2;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-edit {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+      color: #0c4a6e;
+    }
+    .btn-edit:hover { background: #e0f2fe; }
+    .btn-edit.active {
+      background: #0ea5e9;
+      border-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-qr {
+      background: linear-gradient(180deg, #10b981, #0d9488);
+      border-color: #0f766e;
+      border-bottom-width: 4px;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+    }
+    .btn-qr:hover { background: linear-gradient(180deg, #059669, #0f766e); }
+
+    .btn-reset {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #881337;
+    }
+    .btn-reset:hover { background: #ffe4e6; }
+
+    .btn-slate {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+    .btn-slate:hover { background: #e2e8f0; }
+
+    .btn-random {
+      background: linear-gradient(180deg, #fbbf24, #f97316);
+      border-color: #c2410c;
+      border-bottom-width: 4px;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+    .btn-random:hover { background: linear-gradient(180deg, #f59e0b, #ea580c); }
+
+    .btn-sky {
+      background: #0ea5e9;
+      border-color: #0369a1;
+      border-bottom-width: 4px;
+      color: #ffffff;
+    }
+    .btn-sky:hover { background: #0284c7; }
+
+    .btn-indigo {
+      background: #6366f1;
+      border-color: #4338ca;
+      border-bottom-width: 4px;
+      color: #ffffff;
+    }
+    .btn-indigo:hover { background: #4f46e5; }
+
+    .btn-white {
+      background: #ffffff;
+      border-color: #e0e7ff;
+      color: #3730a3;
+    }
+    .btn-white:hover { background: #eef2ff; }
+
+    .btn-sm {
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
+    /* =========================================================================
+       5. TEACHER HOUSE BUILDER PANEL
+       ========================================================================= */
+    .builder-panel {
+      border-color: #bae6fd;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .builder-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .builder-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #0c4a6e;
+    }
+
+    .count-pill {
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: #e0f2fe;
+      border: 1.5px solid #bae6fd;
+      color: #075985;
+      font-size: 0.82rem;
+    }
+
+    .builder-hint {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--amber-700);
+    }
+
+    .room-palette {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .palette-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 16px;
+      border: 2px solid var(--amber-300);
+      background: var(--amber-50);
+      color: var(--amber-950);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .palette-btn:hover:not(:disabled) {
+      background: var(--amber-100);
+      transform: translateY(-1px);
+    }
+
+    .palette-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .palette-btn:disabled {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .palette-thumb {
+      width: 34px;
+      height: 24px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1.5px solid var(--amber-300);
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .palette-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: #10b981;
+      color: #ffffff;
+      font-size: 0.76rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .builder-bottom-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 2px solid #e0f2fe;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--amber-900);
+      margin-right: 4px;
+    }
+
+    .col-btn {
+      min-width: 36px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 2px solid #bae6fd;
+      background: #f0f9ff;
+      color: #0c4a6e;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .col-btn:hover { background: #e0f2fe; }
+    .col-btn.active {
+      background: #0ea5e9;
+      border-color: #0369a1;
+      color: #ffffff;
+    }
+
+    .rand-count-btn {
+      min-width: 36px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 2px solid #fcd34d;
+      background: #fffbeb;
+      color: var(--amber-950);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .rand-count-btn:hover { background: #fef3c7; }
+    .rand-count-btn.active {
+      background: #f59e0b;
+      border-color: #b45309;
+      color: #ffffff;
+    }
+
+    .btn-label-toggle {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+    .btn-label-toggle:hover { background: #d1fae5; }
+    .btn-label-toggle.off {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+
+    /* =========================================================================
+       6. FAMILY MEMBERS TRAY & TOKENS
+       ========================================================================= */
+    .tray-panel {
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tray-panel.drop-highlight {
+      border-color: #0ea5e9;
+      background: #f0f9ff;
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.25);
+    }
+
+    .tray-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tray-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--amber-900);
+    }
+
+    .tray-hint {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--amber-700);
+    }
+
+    .tray-hint.selected-mode {
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    .tray-tokens {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 76px;
+    }
+
+    .tray-empty-msg {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: #047857;
+      background: #ecfdf5;
+      border: 2px dashed #6ee7b7;
+      border-radius: 16px;
+      padding: 12px 18px;
+      text-align: center;
+    }
+
+    .family-token {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+
+    .family-token:active {
+      cursor: grabbing;
+    }
+
+    .tray-token {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 10px;
+      border-radius: 18px;
+      background: var(--amber-50);
+      border: 2px solid var(--amber-300);
+      box-shadow: 0 3px 8px rgba(120, 53, 15, 0.1);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tray-token:hover {
+      transform: translateY(-2px);
+      background: var(--amber-100);
+      box-shadow: 0 6px 14px rgba(120, 53, 15, 0.14);
+    }
+
+    .tray-token-avatar {
+      width: 56px;
+      height: 56px;
+      pointer-events: none;
+    }
+
+    .tray-token-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--amber-950);
+      pointer-events: none;
+      line-height: 1.1;
+    }
+
+    .placed-token {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: filter 0.15s ease;
+    }
+
+    .placed-token:hover {
+      z-index: 26;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .placed-token-avatar {
+      width: clamp(54px, 7vw, 80px);
+      height: clamp(54px, 7vw, 80px);
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+      pointer-events: none;
+    }
+
+    .placed-token-label {
+      margin-top: -6px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(69, 26, 3, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #fcd34d;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      line-height: 1.15;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .family-token.is-selected {
+      outline: 3px solid #0ea5e9;
+      outline-offset: 2px;
+      border-radius: 18px;
+      box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.25);
+    }
+
+    .family-token.is-dragging-source {
+      opacity: 0.32;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.32));
+      will-change: transform;
+    }
+
+    .drag-ghost-avatar {
+      width: 78px;
+      height: 78px;
+    }
+
+    .drag-ghost-label {
+      margin-top: -6px;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      background: #451a03;
+      color: #ffffff;
+      border: 2px solid #fcd34d;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    /* =========================================================================
+       7. ARCHITECTURAL CUTAWAY HOUSE STAGE
+       ========================================================================= */
+    .house-stage {
+      position: relative;
+      padding: 6px 0 18px;
+    }
+
+    .house-scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .house-and-garage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 1180px;
+      min-width: 0;
+    }
+
+    .main-house-wrapper {
+      width: 100%;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .roof-wrap {
+      position: relative;
+      width: 103%;
+      margin-bottom: -4px;
+      z-index: 10;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .chimney {
+      position: absolute;
+      right: 15%;
+      top: 6px;
+      width: 50px;
+      height: 68px;
+      background: linear-gradient(180deg, #be123c, #9f1239);
+      border: 2px solid #4c0519;
+      border-radius: 6px 6px 0 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .chimney-cap {
+      width: 100%;
+      height: 12px;
+      background: #881337;
+      border-radius: 4px 4px 0 0;
+    }
+
+    .smoke-puff {
+      position: absolute;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .smoke-1 {
+      top: -16px;
+      left: 8px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .smoke-2 {
+      top: -20px;
+      left: 18px;
+      width: 22px;
+      height: 22px;
+    }
+
+    .roof-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.18));
+    }
+
+    .house-frame {
+      width: 100%;
+      background: var(--wood-outer);
+      padding: 14px;
+      border-radius: 4px 4px 18px 18px;
+      border: 4px solid var(--wood-border);
+      box-shadow: 0 18px 34px rgba(69, 26, 3, 0.25);
+    }
+
+    .interior-grid {
+      display: grid;
+      gap: 14px;
+      background: var(--wood-inner);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .interior-grid.cols-1 {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .interior-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .interior-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .interior-grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .foundation {
+      width: 102%;
+      height: 18px;
+      background: #a8a29e;
+      border: 2px solid #57534e;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    /* Garage & Yard Slots */
+    .garage-slot {
+      width: 100%;
+      max-width: 340px;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .garage-roof {
+      width: 104%;
+      height: 30px;
+      background: linear-gradient(180deg, #c94a46, #a93226);
+      border: 2px solid #7f1d1d;
+      border-radius: 12px 12px 0 0;
+      margin-bottom: -4px;
+      z-index: 10;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.16);
+    }
+
+    .garage-frame {
+      width: 100%;
+      background: var(--wood-outer);
+      padding: 12px;
+      border-radius: 0 0 18px 18px;
+      border: 4px solid var(--wood-border);
+      box-shadow: 0 14px 26px rgba(69, 26, 3, 0.22);
+    }
+
+    .yard-slot {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .yard-frame {
+      width: 100%;
+      background: rgba(5, 150, 105, 0.24);
+      backdrop-filter: blur(2px);
+      padding: 12px;
+      border-radius: 24px;
+      border: 4px dashed rgba(4, 120, 87, 0.5);
+      box-shadow: 0 10px 22px rgba(6, 95, 70, 0.14);
+    }
+
+    .stack-rooms {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Individual Room Card */
+    .room-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      border: 2px solid rgba(120, 53, 15, 0.28);
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .room-card.selectable-target {
+      cursor: crosshair;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.45), 0 6px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .room-card.drop-highlight {
+      border-color: #10b981;
+      box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.55), 0 8px 20px rgba(0, 0, 0, 0.22);
+      transform: scale(1.015);
+    }
+
+    .room-svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .room-label-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 12;
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--amber-950);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(0.84rem, 1.25vw, 1.08rem);
+      padding: 3px 11px;
+      border-radius: 12px;
+      border: 2px solid var(--amber-400);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+    }
+
+    .room-edit-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .room-edit-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      background: rgba(15, 23, 42, 0.8);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .room-edit-btn:hover:not(:disabled) {
+      background: #0284c7;
+      transform: scale(1.06);
+    }
+
+    .room-edit-btn.remove:hover:not(:disabled) {
+      background: #e11d48;
+    }
+
+    .room-edit-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Empty House State */
+    .empty-house-card {
+      max-width: 480px;
+      margin: 24px auto;
+      padding: 28px 24px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px dashed var(--amber-400);
+      border-radius: 26px;
+      box-shadow: 0 12px 28px rgba(120, 53, 15, 0.12);
+    }
+
+    .empty-house-card h3 {
+      margin-top: 8px;
+      font-size: 1.4rem;
+      color: var(--amber-900);
+    }
+
+    .empty-house-card p {
+      margin: 8px 0 0;
+      font-size: 0.96rem;
+      color: var(--amber-800);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       8. LOCK & QR CODE MODAL
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 470px;
+      background: #ffffff;
+      border-radius: 28px;
+      border: 3px solid var(--amber-300);
+      padding: 20px 22px 22px;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .modal-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      color: var(--amber-950);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close-btn:hover { background: #e2e8f0; }
+
+    .qr-summary {
+      width: 100%;
+      text-align: center;
+      padding: 7px 12px;
+      border-radius: 14px;
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .qr-frame {
+      padding: 14px;
+      background: #ffffff;
+      border-radius: 22px;
+      border: 3px solid #cbd5e1;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .qr-box {
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-box svg,
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .modal-desc {
+      margin: 0;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.4;
+    }
+
+    .modal-actions {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .hosted-url-wrap {
+      width: 100%;
+      padding-top: 10px;
+      border-top: 2px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hosted-url-label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .hosted-url-note {
+      color: #d97706;
+      font-weight: 700;
+    }
+
+    .hosted-url-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.86rem;
+      color: #0f172a;
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .hosted-url-input:focus {
+      border-color: #0ea5e9;
+      background: #ffffff;
+    }
+
+    /* =========================================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (min-width: 1024px) {
+      .house-and-garage {
+        flex-direction: row;
+        align-items: flex-end;
+      }
+
+      .garage-slot {
+        width: 265px;
+        margin-top: 0;
+        margin-left: -8px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .house-scene {
+        flex-direction: row;
+        align-items: flex-end;
+      }
+
+      .house-and-garage {
+        flex: 1 1 auto;
+      }
+
+      .yard-slot {
+        width: 265px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 10px 10px 24px;
+      }
+
+      .top-header {
+        padding: 10px 12px;
+      }
+
+      .interior-grid.cols-3,
+      .interior-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .interior-grid.cols-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .house-frame {
+        padding: 10px;
+      }
+
+      .interior-grid {
+        padding: 8px;
+        gap: 10px;
+      }
+
+      .chimney {
+        width: 38px;
+        height: 52px;
+      }
+
+      .sun {
+        width: 56px;
+        height: 56px;
+        right: 14px;
+      }
+
+      .cloud-2 {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Decorative Sky Elements -->
+  <div class="sky-decor" aria-hidden="true">
+    <div class="sun"></div>
+    <svg class="cloud cloud-1" viewBox="0 0 140 60" fill="currentColor">
+      <path d="M25 50h85a20 20 0 0 0 4-39.6A28 28 0 0 0 60 12a22 22 0 0 0-33 14A16 16 0 0 0 25 50z"/>
+    </svg>
+    <svg class="cloud cloud-2" viewBox="0 0 140 60" fill="currentColor">
+      <path d="M25 50h85a20 20 0 0 0 4-39.6A28 28 0 0 0 60 12a22 22 0 0 0-33 14A16 16 0 0 0 25 50z"/>
+    </svg>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-shell">
+
+    <!-- Student View Preview Banner (Only shown when teacher previews locked student mode) -->
+    <div id="preview-banner" class="preview-banner hidden">
+      <div class="preview-banner-text">
+        <span>👀</span>
+        <span>Student View Preview — House is locked just as students will see it</span>
+      </div>
+      <button id="btn-exit-preview" type="button" class="btn btn-sm btn-white">
+        🔓 Exit Student Preview
+      </button>
+    </div>
+
+    <!-- Top Header Bar -->
+    <header class="panel top-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+            <path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <h1 class="brand-title">Parts of the House</h1>
+          <span id="locked-badge" class="locked-pill hidden">🔒 Locked House</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-random-house" type="button" class="btn btn-random teacher-only" title="Generate a random house">
+          <span>🎲</span>
+          <span>Random House</span>
+        </button>
+
+        <button id="btn-toggle-edit" type="button" class="btn btn-edit teacher-only">
+          <span>🛠️</span>
+          <span>Edit House</span>
+        </button>
+
+        <button id="btn-lock-qr" type="button" class="btn btn-qr teacher-only">
+          <span>🔒</span>
+          <span>Lock &amp; QR Code</span>
+        </button>
+
+        <button id="btn-reset" type="button" class="btn btn-reset">
+          <span>↩️</span>
+          <span>Reset Tokens</span>
+        </button>
+
+        <button id="btn-fullscreen" type="button" class="btn btn-slate" title="Toggle Fullscreen">
+          <span>⛶</span>
+          <span id="fullscreen-label">Full</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Teacher House Builder Toolbar -->
+    <section id="teacher-builder-bar" class="panel builder-panel teacher-only hidden">
+      <div class="builder-top-row">
+        <div class="builder-title">
+          <span>🧱 Add Rooms to House</span>
+          <span id="room-count-pill" class="count-pill">0 / 12</span>
+        </div>
+        <span class="builder-hint">Click any room to add (duplicates allowed) • Use ◀ ▶ ✕ on rooms to arrange</span>
+      </div>
+
+      <div id="room-palette" class="room-palette"></div>
+
+      <div class="builder-bottom-row">
+        <div class="control-group">
+          <span class="control-label">🎲 Random Rooms:</span>
+          <button type="button" data-rand-rooms="random" class="rand-count-btn">Any (3–8)</button>
+          <button type="button" data-rand-rooms="2" class="rand-count-btn">2</button>
+          <button type="button" data-rand-rooms="3" class="rand-count-btn">3</button>
+          <button type="button" data-rand-rooms="4" class="rand-count-btn">4</button>
+          <button type="button" data-rand-rooms="5" class="rand-count-btn">5</button>
+          <button type="button" data-rand-rooms="6" class="rand-count-btn">6</button>
+          <button type="button" data-rand-rooms="7" class="rand-count-btn">7</button>
+          <button type="button" data-rand-rooms="8" class="rand-count-btn">8</button>
+        </div>
+
+        <div class="control-group">
+          <button id="btn-builder-random" type="button" class="btn btn-sm btn-random">
+            🎲 Random House
+          </button>
+          <button id="btn-builder-clear" type="button" class="btn btn-sm btn-reset">
+            🗑️ Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="builder-bottom-row">
+        <div class="control-group">
+          <span class="control-label">Columns:</span>
+          <button type="button" data-cols="auto" class="col-btn">Auto</button>
+          <button type="button" data-cols="1" class="col-btn">1</button>
+          <button type="button" data-cols="2" class="col-btn">2</button>
+          <button type="button" data-cols="3" class="col-btn">3</button>
+          <button type="button" data-cols="4" class="col-btn">4</button>
+        </div>
+
+        <div class="control-group">
+          <button id="btn-toggle-labels" type="button" class="btn btn-sm btn-label-toggle">
+            🏷️ Labels: On
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Draggable Family Members Tray -->
+    <section id="family-tray" class="panel tray-panel">
+      <div class="tray-header">
+        <span class="tray-title">👨‍👩‍👧‍👦 Family Members</span>
+        <span id="tray-hint" class="tray-hint">Drag or tap a family member to place them anywhere in a room</span>
+      </div>
+      <div id="tray-tokens" class="tray-tokens"></div>
+    </section>
+
+    <!-- Architectural Cutaway House Stage -->
+    <main class="house-stage">
+      <div id="house-scene" class="house-scene">
+
+        <!-- Main Interior House + Attached Garage -->
+        <div class="house-and-garage">
+          <!-- Main Interior House -->
+          <div id="main-house-wrapper" class="main-house-wrapper">
+            <div class="roof-wrap" aria-hidden="true">
+              <div class="chimney">
+                <div class="chimney-cap"></div>
+                <div class="smoke-puff smoke-1"></div>
+                <div class="smoke-puff smoke-2"></div>
+              </div>
+              <svg viewBox="0 0 600 72" class="roof-svg" preserveAspectRatio="none">
+                <polygon points="300,6 10,70 590,70" fill="#d9534f" stroke="#7f1d1d" stroke-width="5" stroke-linejoin="round" />
+                <line x1="120" y1="48" x2="480" y2="48" stroke="#b93835" stroke-width="2.5" stroke-dasharray="14 10" />
+                <line x1="205" y1="28" x2="395" y2="28" stroke="#b93835" stroke-width="2.5" stroke-dasharray="12 10" />
+                <circle cx="300" cy="43" r="14" fill="#fef3c7" stroke="#78350f" stroke-width="3.5" />
+                <line x1="300" y1="29" x2="300" y2="57" stroke="#78350f" stroke-width="2.5" />
+                <line x1="286" y1="43" x2="314" y2="43" stroke="#78350f" stroke-width="2.5" />
+              </svg>
+            </div>
+
+            <div class="house-frame">
+              <div id="interior-grid" class="interior-grid"></div>
+            </div>
+            <div class="foundation"></div>
+          </div>
+
+          <!-- Attached Garage Bay -->
+          <div id="garage-slot" class="garage-slot hidden">
+            <div class="garage-roof"></div>
+            <div class="garage-frame">
+              <div id="garage-container" class="stack-rooms"></div>
+            </div>
+            <div class="foundation"></div>
+          </div>
+        </div>
+
+        <!-- Outdoor Yard Area -->
+        <div id="yard-slot" class="yard-slot hidden">
+          <div class="yard-frame">
+            <div id="yard-container" class="stack-rooms"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Empty House Helper -->
+      <div id="empty-house-msg" class="empty-house-card hidden">
+        <div style="font-size: 2.6rem;">🏠</div>
+        <h3>Your house is empty!</h3>
+        <p>Open <strong>Edit House</strong> and click any room button to add rooms, or generate a random house.</p>
+        <div style="margin-top: 14px;">
+          <button id="btn-empty-random" type="button" class="btn btn-random teacher-only">
+            🎲 Random House
+          </button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Lock & QR Code Sharing Modal -->
+  <div id="qr-modal" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+      <div class="modal-header">
+        <h2 id="qr-modal-title" class="modal-title">
+          <span>🔒</span>
+          <span>Scan to Lock This House</span>
+        </h2>
+        <button id="btn-close-qr" type="button" class="modal-close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div id="qr-summary-pill" class="qr-summary"></div>
+
+      <div class="qr-frame">
+        <div id="qr-code-box" class="qr-box"></div>
+      </div>
+
+      <p class="modal-desc">
+        Students scan this QR code on their iPads to open this exact house in <strong>Locked Student Mode</strong>.
+      </p>
+
+      <div class="modal-actions">
+        <button id="btn-copy-link" type="button" class="btn btn-sky">
+          📋 Copy Student Link
+        </button>
+        <button id="btn-preview-student" type="button" class="btn btn-indigo">
+          👀 Preview Student View
+        </button>
+      </div>
+
+      <div class="hosted-url-wrap">
+        <label for="hosted-url-input" class="hosted-url-label">
+          <span>Hosted Page URL (used for QR code)</span>
+          <span id="hosted-url-note" class="hosted-url-note"></span>
+        </label>
+        <input id="hosted-url-input" type="url" class="hosted-url-input"
+          placeholder="https://yourusername.github.io/parts-of-the-house/" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. SAFE BROWSER STORAGE & CLIPBOARD HELPERS
+         ======================================================================= */
+      const HOSTED_URL_KEY = 'parts_of_house_hosted_url_v2';
+
+      function safeStorageGet(key) {
+        try {
+          return window.localStorage ? window.localStorage.getItem(key) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeStorageSet(key, value) {
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(key, value);
+          }
+        } catch (e) {
+          // Ignore sandboxed storage errors
+        }
+      }
+
+      function safeCopyText(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) return true;
+        } catch (e) {
+          // Fallback below
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+            return true;
+          }
+        } catch (e) {
+          // Ignore
+        }
+        return false;
+      }
+
+      /* =======================================================================
+         2. SELF-CONTAINED ISO/IEC 18004 QR CODE SVG GENERATOR (VERSIONS 1-10, ECC M)
+         ======================================================================= */
+      const QRGen = (function () {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        (function initGF() {
+          let x = 1;
+          for (let i = 0; i < 255; i++) {
+            EXP[i] = x;
+            LOG[x] = i;
+            x <<= 1;
+            if (x & 0x100) x ^= 0x11d;
+          }
+          for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        })();
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsRemainder(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const rem = new Uint8Array(ecLen);
+          for (let i = 0; i < data.length; i++) {
+            const factor = data[i] ^ rem[0];
+            for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+            rem[ecLen - 1] = 0;
+            for (let j = 0; j < ecLen; j++) {
+              rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+          return rem;
+        }
+
+        // ECC Level M specs for Versions 1..10: [totalDataBytes, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data]
+        const VER_M = [
+          null,
+          [16, 10, 1, 16, 0, 0],
+          [28, 16, 1, 28, 0, 0],
+          [44, 26, 1, 44, 0, 0],
+          [64, 18, 2, 32, 0, 0],
+          [86, 24, 2, 43, 0, 0],
+          [108, 16, 4, 27, 0, 0],
+          [124, 18, 4, 31, 0, 0],
+          [154, 22, 2, 38, 2, 39],
+          [182, 22, 3, 36, 2, 37],
+          [216, 26, 4, 43, 1, 44]
+        ];
+
+        const ALIGN_POS = [
+          null,
+          [],
+          [6, 18],
+          [6, 22],
+          [6, 26],
+          [6, 30],
+          [6, 34],
+          [6, 22, 38],
+          [6, 24, 42],
+          [6, 26, 46],
+          [6, 28, 50]
+        ];
+
+        function toUtf8Bytes(str) {
+          const out = [];
+          for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            if (c < 0x80) {
+              out.push(c);
+            } else if (c < 0x800) {
+              out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+            } else {
+              out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+            }
+          }
+          return out;
+        }
+
+        function computeFormatBits(mask) {
+          // ECC Level M = 00
+          const data = (0 << 3) | mask;
+          let rem = data << 10;
+          for (let i = 4; i >= 0; i--) {
+            if (rem & (1 << (i + 10))) rem ^= 0x537 << i;
+          }
+          return ((data << 10) | rem) ^ 0x5412;
+        }
+
+        function computeVersionBits(ver) {
+          let rem = ver << 12;
+          for (let i = 5; i >= 0; i--) {
+            if (rem & (1 << (i + 12))) rem ^= 0x1f25 << i;
+          }
+          return (ver << 12) | rem;
+        }
+
+        function generateSvg(text) {
+          const bytes = toUtf8Bytes(text);
+          let ver = 0;
+          for (let v = 1; v <= 10; v++) {
+            const countBits = v <= 9 ? 8 : 16;
+            const maxBytes = Math.floor((VER_M[v][0] * 8 - 4 - countBits) / 8);
+            if (bytes.length <= maxBytes) {
+              ver = v;
+              break;
+            }
+          }
+          if (!ver) throw new Error('Text too long for QR v1-10');
+
+          const spec = VER_M[ver];
+          const totalData = spec[0];
+          const ecLen = spec[1];
+
+          const bits = [];
+          function pushBits(val, len) {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          }
+          pushBits(4, 4); // Byte mode
+          pushBits(bytes.length, ver <= 9 ? 8 : 16);
+          for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+          const maxBits = totalData * 8;
+          for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const dataCodewords = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            dataCodewords.push(b);
+          }
+          let padToggle = true;
+          while (dataCodewords.length < totalData) {
+            dataCodewords.push(padToggle ? 0xec : 0x11);
+            padToggle = !padToggle;
+          }
+
+          const blocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+          for (let g = 0; g < 2; g++) {
+            const numBlocks = spec[2 + g * 2];
+            const blockLen = spec[3 + g * 2];
+            for (let b = 0; b < numBlocks; b++) {
+              const slice = dataCodewords.slice(offset, offset + blockLen);
+              offset += blockLen;
+              blocks.push(slice);
+              ecBlocks.push(rsRemainder(slice, ecLen));
+            }
+          }
+
+          const finalBytes = [];
+          const maxBlockLen = Math.max.apply(null, blocks.map(function (b) { return b.length; }));
+          for (let i = 0; i < maxBlockLen; i++) {
+            for (let b = 0; b < blocks.length; b++) {
+              if (i < blocks[b].length) finalBytes.push(blocks[b][i]);
+            }
+          }
+          for (let i = 0; i < ecLen; i++) {
+            for (let b = 0; b < ecBlocks.length; b++) {
+              finalBytes.push(ecBlocks[b][i]);
+            }
+          }
+
+          const size = ver * 4 + 17;
+          const mod = Array.from({ length: size }, function () { return new Int8Array(size); });
+          const isFunc = Array.from({ length: size }, function () { return new Uint8Array(size); });
+
+          function setFunc(r, c, val) {
+            if (r < 0 || c < 0 || r >= size || c >= size) return;
+            mod[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+
+          function drawFinder(r0, c0) {
+            for (let r = -1; r <= 7; r++) {
+              for (let c = -1; c <= 7; c++) {
+                const rr = r0 + r;
+                const cc = c0 + c;
+                if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+                const dark =
+                  (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                  (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                  (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+                setFunc(rr, cc, dark);
+              }
+            }
+          }
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          const pos = ALIGN_POS[ver];
+          for (let i = 0; i < pos.length; i++) {
+            for (let j = 0; j < pos.length; j++) {
+              const r0 = pos[i];
+              const c0 = pos[j];
+              if (isFunc[r0][c0]) continue;
+              for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                  const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+                  setFunc(r0 + r, c0 + c, dark);
+                }
+              }
+            }
+          }
+
+          for (let i = 8; i < size - 8; i++) {
+            if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0);
+            if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0);
+          }
+
+          setFunc(4 * ver + 9, 8, 1);
+
+          for (let i = 0; i <= 8; i++) {
+            if (i !== 6) {
+              setFunc(8, i, 0);
+              setFunc(i, 8, 0);
+            }
+          }
+          for (let i = 0; i < 8; i++) {
+            setFunc(8, size - 1 - i, 0);
+            if (i < 7) setFunc(size - 1 - i, 8, 0);
+          }
+
+          if (ver >= 7) {
+            const vBits = computeVersionBits(ver);
+            for (let i = 0; i < 18; i++) {
+              const bit = (vBits >> i) & 1;
+              const a = Math.floor(i / 3);
+              const b = size - 11 + (i % 3);
+              setFunc(a, b, bit);
+              setFunc(b, a, bit);
+            }
+          }
+
+          let bitIdx = 0;
+          const totalBits = finalBytes.length * 8;
+          for (let right = size - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            const upward = ((right + 1) & 2) === 0;
+            for (let vert = 0; vert < size; vert++) {
+              const r = upward ? size - 1 - vert : vert;
+              for (let j = 0; j < 2; j++) {
+                const c = right - j;
+                if (isFunc[r][c]) continue;
+                let dark = 0;
+                if (bitIdx < totalBits) {
+                  dark = (finalBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                  bitIdx++;
+                }
+                mod[r][c] = dark;
+              }
+            }
+          }
+
+          function maskBit(mask, r, c) {
+            switch (mask) {
+              case 0: return (r + c) % 2 === 0;
+              case 1: return r % 2 === 0;
+              case 2: return c % 3 === 0;
+              case 3: return (r + c) % 3 === 0;
+              case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+              case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+              case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+              default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+            }
+          }
+
+          function applyFormat(grid, mask) {
+            const fmt = computeFormatBits(mask);
+            for (let i = 0; i <= 5; i++) grid[8][i] = (fmt >> (14 - i)) & 1;
+            grid[8][7] = (fmt >> 8) & 1;
+            grid[8][8] = (fmt >> 7) & 1;
+            grid[7][8] = (fmt >> 6) & 1;
+            for (let i = 9; i < 15; i++) grid[14 - i][8] = (fmt >> (14 - i)) & 1;
+            for (let i = 0; i < 8; i++) grid[8][size - 1 - i] = (fmt >> i) & 1;
+            for (let i = 8; i < 15; i++) grid[size - 15 + i][8] = (fmt >> i) & 1;
+          }
+
+          function scoreGrid(grid) {
+            let penalty = 0;
+            for (let r = 0; r < size; r++) {
+              let run = 1;
+              for (let c = 1; c < size; c++) {
+                if (grid[r][c] === grid[r][c - 1]) {
+                  run++;
+                  if (run === 5) penalty += 3;
+                  else if (run > 5) penalty += 1;
+                } else {
+                  run = 1;
+                }
+              }
+            }
+            for (let c = 0; c < size; c++) {
+              let run = 1;
+              for (let r = 1; r < size; r++) {
+                if (grid[r][c] === grid[r - 1][c]) {
+                  run++;
+                  if (run === 5) penalty += 3;
+                  else if (run > 5) penalty += 1;
+                } else {
+                  run = 1;
+                }
+              }
+            }
+            for (let r = 0; r < size - 1; r++) {
+              for (let c = 0; c < size - 1; c++) {
+                const v = grid[r][c];
+                if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) {
+                  penalty += 3;
+                }
+              }
+            }
+            return penalty;
+          }
+
+          let bestScore = Infinity;
+          let bestGrid = null;
+
+          for (let m = 0; m < 8; m++) {
+            const candidate = Array.from({ length: size }, function (_, r) {
+              const row = new Int8Array(size);
+              for (let c = 0; c < size; c++) {
+                row[c] = isFunc[r][c] ? mod[r][c] : (mod[r][c] ^ (maskBit(m, r, c) ? 1 : 0));
+              }
+              return row;
+            });
+            applyFormat(candidate, m);
+            const s = scoreGrid(candidate);
+            if (s < bestScore) {
+              bestScore = s;
+              bestGrid = candidate;
+            }
+          }
+
+          const quiet = 4;
+          const total = size + quiet * 2;
+          const paths = [];
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (bestGrid[r][c]) {
+                paths.push('M' + (c + quiet) + ',' + (r + quiet) + 'h1v1h-1z');
+              }
+            }
+          }
+          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges">' +
+            '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+            '<path d="' + paths.join('') + '" fill="#0f172a"/>' +
+            '</svg>';
+        }
+
+        return { generateSvg: generateSvg };
+      })();
+
+      /* =======================================================================
+         3. DATA DEFINITIONS: 8 ROOMS & 6 FAMILY MEMBERS
+         ======================================================================= */
+      const ROOM_POOL = [
+        {
+          id: 'kitchen',
+          code: 'k',
+          label: 'kitchen',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="105" fill="#fffbeb"/>' +
+            '<rect y="62" width="220" height="43" fill="#fde68a" opacity="0.6"/>' +
+            '<rect y="105" width="220" height="35" fill="#f59e0b"/>' +
+            '<rect x="0" y="105" width="28" height="35" fill="#fef3c7" opacity="0.5"/>' +
+            '<rect x="56" y="105" width="28" height="35" fill="#fef3c7" opacity="0.5"/>' +
+            '<rect x="112" y="105" width="28" height="35" fill="#fef3c7" opacity="0.5"/>' +
+            '<rect x="168" y="105" width="28" height="35" fill="#fef3c7" opacity="0.5"/>' +
+            '<rect x="14" y="24" width="44" height="86" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>' +
+            '<line x1="14" y1="54" x2="58" y2="54" stroke="#0284c7" stroke-width="2"/>' +
+            '<line x1="50" y1="34" x2="50" y2="46" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>' +
+            '<line x1="50" y1="62" x2="50" y2="80" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/>' +
+            '<rect x="72" y="14" width="60" height="28" rx="3" fill="#d97706" stroke="#92400e" stroke-width="2"/>' +
+            '<line x1="102" y1="14" x2="102" y2="42" stroke="#92400e" stroke-width="2"/>' +
+            '<rect x="72" y="66" width="56" height="44" rx="3" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>' +
+            '<rect x="80" y="76" width="40" height="24" rx="3" fill="#334155"/>' +
+            '<circle cx="82" cy="71" r="2.5" fill="#ef4444"/>' +
+            '<circle cx="94" cy="71" r="2.5" fill="#475569"/>' +
+            '<circle cx="106" cy="71" r="2.5" fill="#475569"/>' +
+            '<circle cx="118" cy="71" r="2.5" fill="#475569"/>' +
+            '<rect x="86" y="54" width="22" height="12" rx="2" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>' +
+            '<line x1="82" y1="57" x2="112" y2="57" stroke="#991b1b" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<rect x="134" y="66" width="72" height="44" rx="3" fill="#d97706" stroke="#92400e" stroke-width="2"/>' +
+            '<rect x="132" y="62" width="76" height="6" rx="2" fill="#fed7aa" stroke="#92400e" stroke-width="1.5"/>' +
+            '<path d="M168 62 v-10 a6 6 0 0 1 12 0 v4" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>' +
+            '<rect x="150" y="14" width="44" height="32" rx="4" fill="#bae6fd" stroke="#92400e" stroke-width="2.5"/>' +
+            '<line x1="172" y1="14" x2="172" y2="46" stroke="#92400e" stroke-width="2"/>' +
+            '</svg>'
+        },
+        {
+          id: 'garage',
+          code: 'g',
+          label: 'garage',
+          placement: 'garage',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="106" fill="#e2e8f0"/>' +
+            '<rect y="106" width="220" height="34" fill="#94a3b8"/>' +
+            '<rect x="14" y="8" width="192" height="28" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>' +
+            '<line x1="14" y1="17" x2="206" y2="17" stroke="#64748b" stroke-width="1.5"/>' +
+            '<line x1="14" y1="26" x2="206" y2="26" stroke="#64748b" stroke-width="1.5"/>' +
+            '<rect x="16" y="44" width="48" height="34" rx="3" fill="#fde68a" stroke="#b45309" stroke-width="2"/>' +
+            '<line x1="26" y1="52" x2="26" y2="70" stroke="#475569" stroke-width="3" stroke-linecap="round"/>' +
+            '<line x1="40" y1="50" x2="40" y2="70" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="54" cy="60" r="5" fill="none" stroke="#475569" stroke-width="2.5"/>' +
+            '<path d="M58 96 L72 68 Q76 62 86 62 L144 62 Q154 62 160 68 L178 96 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>' +
+            '<rect x="48" y="86" width="142" height="24" rx="8" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>' +
+            '<path d="M76 84 L85 68 L112 68 L112 84 Z" fill="#bae6fd" stroke="#991b1b" stroke-width="2"/>' +
+            '<path d="M118 84 L118 68 L144 68 L154 84 Z" fill="#bae6fd" stroke="#991b1b" stroke-width="2"/>' +
+            '<rect x="182" y="92" width="8" height="6" rx="2" fill="#fef08a"/>' +
+            '<circle cx="78" cy="110" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>' +
+            '<circle cx="78" cy="110" r="6" fill="#cbd5e1"/>' +
+            '<circle cx="158" cy="110" r="14" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>' +
+            '<circle cx="158" cy="110" r="6" fill="#cbd5e1"/>' +
+            '</svg>'
+        },
+        {
+          id: 'yard',
+          code: 'y',
+          label: 'yard',
+          placement: 'yard',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="92" fill="#bae6fd"/>' +
+            '<ellipse cx="60" cy="115" rx="95" ry="38" fill="#86efac"/>' +
+            '<ellipse cx="170" cy="120" rx="95" ry="38" fill="#4ade80"/>' +
+            '<rect y="98" width="220" height="42" fill="#4ade80"/>' +
+            '<g fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5">' +
+            '<rect x="8" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="26" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="44" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="62" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="80" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="98" y="64" width="12" height="38" rx="3"/>' +
+            '<rect x="6" y="76" width="108" height="6"/>' +
+            '<rect x="6" y="90" width="108" height="6"/>' +
+            '</g>' +
+            '<rect x="156" y="58" width="18" height="52" rx="4" fill="#92400e"/>' +
+            '<circle cx="165" cy="44" r="28" fill="#22c55e" stroke="#15803d" stroke-width="2"/>' +
+            '<circle cx="144" cy="54" r="20" fill="#16a34a"/>' +
+            '<circle cx="186" cy="54" r="20" fill="#16a34a"/>' +
+            '<circle cx="155" cy="40" r="4" fill="#ef4444"/>' +
+            '<circle cx="176" cy="48" r="4" fill="#ef4444"/>' +
+            '<circle cx="34" cy="118" r="5" fill="#f472b6"/>' +
+            '<circle cx="34" cy="118" r="2" fill="#fde047"/>' +
+            '<circle cx="72" cy="124" r="5" fill="#fb923c"/>' +
+            '<circle cx="72" cy="124" r="2" fill="#fef08a"/>' +
+            '<circle cx="122" cy="116" r="5" fill="#c084fc"/>' +
+            '<circle cx="122" cy="116" r="2" fill="#fde047"/>' +
+            '</svg>'
+        },
+        {
+          id: 'bedroom',
+          code: 'b',
+          label: 'bedroom',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="104" fill="#f3e8ff"/>' +
+            '<rect y="104" width="220" height="36" fill="#d8b4fe"/>' +
+            '<rect x="148" y="16" width="50" height="44" rx="5" fill="#93c5fd" stroke="#7e22ce" stroke-width="2.5"/>' +
+            '<line x1="173" y1="16" x2="173" y2="60" stroke="#7e22ce" stroke-width="2"/>' +
+            '<line x1="148" y1="38" x2="198" y2="38" stroke="#7e22ce" stroke-width="2"/>' +
+            '<rect x="16" y="76" width="34" height="34" rx="4" fill="#b45309" stroke="#78350f" stroke-width="2"/>' +
+            '<circle cx="33" cy="92" r="2.5" fill="#fde68a"/>' +
+            '<rect x="30" y="64" width="6" height="12" fill="#78350f"/>' +
+            '<polygon points="21,64 45,64 40,46 26,46" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>' +
+            '<rect x="60" y="54" width="12" height="58" rx="4" fill="#92400e"/>' +
+            '<rect x="184" y="74" width="10" height="38" rx="3" fill="#92400e"/>' +
+            '<rect x="68" y="78" width="120" height="26" rx="5" fill="#ffffff" stroke="#a855f7" stroke-width="2"/>' +
+            '<rect x="74" y="68" width="32" height="14" rx="6" fill="#fbcfe8" stroke="#db2777" stroke-width="1.5"/>' +
+            '<rect x="104" y="76" width="84" height="28" rx="5" fill="#a855f7" stroke="#7e22ce" stroke-width="2"/>' +
+            '<ellipse cx="122" cy="124" rx="52" ry="9" fill="#f472b6" opacity="0.65"/>' +
+            '</svg>'
+        },
+        {
+          id: 'bathroom',
+          code: 't',
+          label: 'bathroom',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="104" fill="#ecfeff"/>' +
+            '<rect y="104" width="220" height="36" fill="#67e8f9"/>' +
+            '<ellipse cx="50" cy="40" rx="18" ry="22" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>' +
+            '<line x1="42" y1="30" x2="54" y2="42" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<rect x="44" y="80" width="12" height="30" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>' +
+            '<path d="M26 70 h48 a18 14 0 0 1 -48 0 z" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>' +
+            '<path d="M50 70 v-8 a5 5 0 0 1 8 0" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<path d="M98 74 h102 v18 a18 18 0 0 1 -18 18 h-66 a18 18 0 0 1 -18 -18 z" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>' +
+            '<circle cx="122" cy="70" r="8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>' +
+            '<circle cx="136" cy="66" r="10" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>' +
+            '<circle cx="152" cy="70" r="7" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>' +
+            '<circle cx="174" cy="62" r="5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>' +
+            '<circle cx="164" cy="68" r="6" fill="#facc15"/>' +
+            '<circle cx="168" cy="62" r="4" fill="#facc15"/>' +
+            '<polygon points="172,62 176,63 172,65" fill="#f97316"/>' +
+            '</svg>'
+        },
+        {
+          id: 'dining_room',
+          code: 'd',
+          label: 'dining room',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="104" fill="#fff1f2"/>' +
+            '<rect y="104" width="220" height="36" fill="#fda4af"/>' +
+            '<line x1="110" y1="0" x2="110" y2="24" stroke="#92400e" stroke-width="2.5"/>' +
+            '<path d="M84 32 Q110 18 136 32" fill="none" stroke="#d97706" stroke-width="3"/>' +
+            '<circle cx="84" cy="30" r="5" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>' +
+            '<circle cx="110" cy="24" r="5" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>' +
+            '<circle cx="136" cy="30" r="5" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>' +
+            '<rect x="34" y="64" width="10" height="48" rx="3" fill="#b45309"/>' +
+            '<rect x="34" y="88" width="28" height="8" rx="2" fill="#d97706"/>' +
+            '<rect x="54" y="94" width="6" height="18" fill="#b45309"/>' +
+            '<rect x="176" y="64" width="10" height="48" rx="3" fill="#b45309"/>' +
+            '<rect x="158" y="88" width="28" height="8" rx="2" fill="#d97706"/>' +
+            '<rect x="160" y="94" width="6" height="18" fill="#b45309"/>' +
+            '<rect x="58" y="76" width="104" height="10" rx="3" fill="#92400e"/>' +
+            '<rect x="70" y="86" width="8" height="28" fill="#78350f"/>' +
+            '<rect x="142" y="86" width="8" height="28" fill="#78350f"/>' +
+            '<path d="M96 76 h28 a14 10 0 0 1 -28 0 z" fill="#f43f5e"/>' +
+            '<circle cx="105" cy="72" r="5" fill="#22c55e"/>' +
+            '<circle cx="114" cy="71" r="5" fill="#facc15"/>' +
+            '</svg>'
+        },
+        {
+          id: 'living_room',
+          code: 'l',
+          label: 'living room',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="104" fill="#ffedd5"/>' +
+            '<rect y="104" width="220" height="36" fill="#fdba74"/>' +
+            '<rect x="86" y="16" width="48" height="34" rx="3" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>' +
+            '<polygon points="92,46 106,28 118,46" fill="#4ade80"/>' +
+            '<circle cx="122" cy="26" r="4" fill="#facc15"/>' +
+            '<line x1="36" y1="42" x2="36" y2="108" stroke="#78350f" stroke-width="3.5"/>' +
+            '<ellipse cx="36" cy="108" rx="12" ry="4" fill="#78350f"/>' +
+            '<polygon points="22,44 50,44 44,24 28,24" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>' +
+            '<rect x="64" y="64" width="110" height="38" rx="10" fill="#fb7185" stroke="#be123c" stroke-width="2.5"/>' +
+            '<rect x="58" y="76" width="16" height="28" rx="6" fill="#f43f5e" stroke="#be123c" stroke-width="2"/>' +
+            '<rect x="164" y="76" width="16" height="28" rx="6" fill="#f43f5e" stroke="#be123c" stroke-width="2"/>' +
+            '<rect x="74" y="84" width="44" height="16" rx="5" fill="#fda4af"/>' +
+            '<rect x="120" y="84" width="44" height="16" rx="5" fill="#fda4af"/>' +
+            '<polygon points="188,108 204,108 208,92 184,92" fill="#c2410c"/>' +
+            '<circle cx="196" cy="82" r="10" fill="#22c55e"/>' +
+            '<circle cx="188" cy="86" r="7" fill="#16a34a"/>' +
+            '<circle cx="204" cy="86" r="7" fill="#16a34a"/>' +
+            '<ellipse cx="118" cy="122" rx="60" ry="10" fill="#38bdf8" opacity="0.5"/>' +
+            '</svg>'
+        },
+        {
+          id: 'study',
+          code: 's',
+          label: 'study',
+          placement: 'interior',
+          svg: '<svg viewBox="0 0 220 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">' +
+            '<rect width="220" height="104" fill="#f0fdfa"/>' +
+            '<rect y="104" width="220" height="36" fill="#99f6e4"/>' +
+            '<rect x="16" y="18" width="60" height="92" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>' +
+            '<rect x="22" y="24" width="48" height="22" fill="#78350f"/>' +
+            '<rect x="22" y="52" width="48" height="22" fill="#78350f"/>' +
+            '<rect x="22" y="80" width="48" height="24" fill="#78350f"/>' +
+            '<rect x="25" y="28" width="8" height="18" fill="#ef4444"/>' +
+            '<rect x="34" y="30" width="8" height="16" fill="#3b82f6"/>' +
+            '<rect x="43" y="27" width="8" height="19" fill="#eab308"/>' +
+            '<rect x="52" y="31" width="9" height="15" fill="#22c55e"/>' +
+            '<rect x="26" y="56" width="10" height="18" fill="#a855f7"/>' +
+            '<rect x="38" y="58" width="8" height="16" fill="#f97316"/>' +
+            '<rect x="48" y="55" width="9" height="19" fill="#06b6d4"/>' +
+            '<rect x="96" y="76" width="106" height="10" rx="3" fill="#b45309" stroke="#78350f" stroke-width="2"/>' +
+            '<rect x="102" y="86" width="10" height="26" fill="#92400e"/>' +
+            '<rect x="184" y="86" width="12" height="26" fill="#92400e"/>' +
+            '<rect x="126" y="46" width="42" height="26" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>' +
+            '<rect x="130" y="50" width="34" height="18" rx="2" fill="#38bdf8"/>' +
+            '<rect x="143" y="72" width="8" height="5" fill="#475569"/>' +
+            '<path d="M188 76 v-16 l-10 -8" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="176" cy="52" r="6" fill="#fde047"/>' +
+            '</svg>'
+        }
+      ];
+
+      const FAMILY_MEMBERS = [
+        {
+          id: 'mother',
+          role: 'mother',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<path d="M22 48 Q20 18 50 18 Q80 18 78 48 L82 72 Q50 78 18 72 Z" fill="#7c2d12"/>' +
+            '<path d="M24 94 Q28 70 50 70 Q72 70 76 94 Z" fill="#ec4899"/>' +
+            '<circle cx="50" cy="48" r="22" fill="#fed7aa"/>' +
+            '<path d="M28 44 Q38 26 50 32 Q62 26 72 44 Q64 34 50 36 Q36 34 28 44 Z" fill="#7c2d12"/>' +
+            '<circle cx="42" cy="48" r="3" fill="#1e293b"/>' +
+            '<circle cx="58" cy="48" r="3" fill="#1e293b"/>' +
+            '<circle cx="36" cy="54" r="3.5" fill="#fda4af" opacity="0.7"/>' +
+            '<circle cx="64" cy="54" r="3.5" fill="#fda4af" opacity="0.7"/>' +
+            '<path d="M42 57 Q50 64 58 57" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 'father',
+          role: 'father',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<path d="M22 94 Q26 70 50 70 Q74 70 78 94 Z" fill="#2563eb"/>' +
+            '<polygon points="42,71 50,82 58,71" fill="#ffffff"/>' +
+            '<circle cx="50" cy="48" r="22" fill="#fed7aa"/>' +
+            '<path d="M28 44 Q28 20 50 20 Q72 20 72 44 Q64 32 50 32 Q36 32 28 44 Z" fill="#451a03"/>' +
+            '<rect x="34" y="42" width="13" height="10" rx="3" fill="none" stroke="#1e293b" stroke-width="2.2"/>' +
+            '<rect x="53" y="42" width="13" height="10" rx="3" fill="none" stroke="#1e293b" stroke-width="2.2"/>' +
+            '<line x1="47" y1="47" x2="53" y2="47" stroke="#1e293b" stroke-width="2"/>' +
+            '<circle cx="40.5" cy="47" r="2.2" fill="#1e293b"/>' +
+            '<circle cx="59.5" cy="47" r="2.2" fill="#1e293b"/>' +
+            '<path d="M42 57 Q50 53 58 57" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M44 61 Q50 65 56 61" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 'grandfather',
+          role: 'grandfather',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<path d="M22 94 Q26 70 50 70 Q74 70 78 94 Z" fill="#059669"/>' +
+            '<polygon points="40,70 50,86 60,70" fill="#fef3c7"/>' +
+            '<circle cx="50" cy="48" r="22" fill="#ffedd5"/>' +
+            '<circle cx="28" cy="44" r="7" fill="#e2e8f0"/>' +
+            '<circle cx="72" cy="44" r="7" fill="#e2e8f0"/>' +
+            '<circle cx="41" cy="47" r="6.5" fill="none" stroke="#475569" stroke-width="2"/>' +
+            '<circle cx="59" cy="47" r="6.5" fill="none" stroke="#475569" stroke-width="2"/>' +
+            '<line x1="47.5" y1="47" x2="52.5" y2="47" stroke="#475569" stroke-width="2"/>' +
+            '<circle cx="41" cy="47" r="2.2" fill="#1e293b"/>' +
+            '<circle cx="59" cy="47" r="2.2" fill="#1e293b"/>' +
+            '<path d="M38 58 Q44 53 50 57 Q56 53 62 58" fill="none" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<path d="M44 63 Q50 66 56 63" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 'grandmother',
+          role: 'grandmother',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<circle cx="50" cy="18" r="11" fill="#cbd5e1"/>' +
+            '<path d="M22 94 Q26 70 50 70 Q74 70 78 94 Z" fill="#a855f7"/>' +
+            '<circle cx="42" cy="74" r="2.5" fill="#ffffff"/>' +
+            '<circle cx="50" cy="76" r="2.5" fill="#ffffff"/>' +
+            '<circle cx="58" cy="74" r="2.5" fill="#ffffff"/>' +
+            '<circle cx="50" cy="48" r="22" fill="#ffedd5"/>' +
+            '<path d="M27 46 Q27 22 50 22 Q73 22 73 46 Q62 32 50 36 Q38 32 27 46 Z" fill="#e2e8f0"/>' +
+            '<circle cx="41" cy="48" r="6" fill="none" stroke="#7e22ce" stroke-width="2"/>' +
+            '<circle cx="59" cy="48" r="6" fill="none" stroke="#7e22ce" stroke-width="2"/>' +
+            '<line x1="47" y1="48" x2="53" y2="48" stroke="#7e22ce" stroke-width="2"/>' +
+            '<circle cx="41" cy="48" r="2" fill="#1e293b"/>' +
+            '<circle cx="59" cy="48" r="2" fill="#1e293b"/>' +
+            '<circle cx="35" cy="55" r="3.5" fill="#fda4af" opacity="0.65"/>' +
+            '<circle cx="65" cy="55" r="3.5" fill="#fda4af" opacity="0.65"/>' +
+            '<path d="M43 58 Q50 64 57 58" fill="none" stroke="#9a3412" stroke-width="2.3" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 'brother',
+          role: 'brother',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<path d="M26 94 Q30 72 50 72 Q70 72 74 94 Z" fill="#f97316"/>' +
+            '<circle cx="50" cy="50" r="20" fill="#fed7aa"/>' +
+            '<path d="M29 44 Q30 22 50 22 Q70 22 71 44 Z" fill="#ef4444"/>' +
+            '<path d="M28 43 Q50 38 78 44" fill="none" stroke="#b91c1c" stroke-width="5" stroke-linecap="round"/>' +
+            '<circle cx="42" cy="50" r="3" fill="#1e293b"/>' +
+            '<circle cx="58" cy="50" r="3" fill="#1e293b"/>' +
+            '<path d="M42 58 Q50 66 58 58 Z" fill="#ffffff" stroke="#9a3412" stroke-width="2"/>' +
+            '</svg>'
+        },
+        {
+          id: 'sister',
+          role: 'sister',
+          svg: '<svg viewBox="0 0 100 100" width="100%" height="100%">' +
+            '<circle cx="22" cy="44" r="10" fill="#92400e"/>' +
+            '<circle cx="78" cy="44" r="10" fill="#92400e"/>' +
+            '<circle cx="28" cy="40" r="4" fill="#f43f5e"/>' +
+            '<circle cx="72" cy="40" r="4" fill="#f43f5e"/>' +
+            '<path d="M26 94 Q30 72 50 72 Q70 72 74 94 Z" fill="#fbbf24"/>' +
+            '<circle cx="50" cy="50" r="20" fill="#fed7aa"/>' +
+            '<path d="M30 46 Q32 26 50 26 Q68 26 70 46 Q60 36 50 36 Q40 36 30 46 Z" fill="#92400e"/>' +
+            '<circle cx="42" cy="50" r="3" fill="#1e293b"/>' +
+            '<circle cx="58" cy="50" r="3" fill="#1e293b"/>' +
+            '<circle cx="36" cy="55" r="3.5" fill="#fda4af" opacity="0.75"/>' +
+            '<circle cx="64" cy="55" r="3.5" fill="#fda4af" opacity="0.75"/>' +
+            '<path d="M43 58 Q50 65 57 58" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>' +
+            '</svg>'
+        }
+      ];
+
+      /* =======================================================================
+         4. APPLICATION STATE & HELPERS
+         ======================================================================= */
+      const MAX_ROOMS = 12;
+      let instanceSeq = 1;
+
+      const state = {
+        isLocked: false,
+        isPreviewMode: false,
+        editMode: false,
+        columns: 'auto',           // 'auto' | '1' | '2' | '3' | '4'
+        randomRoomCount: 'random', // 'random' | '2'..'8'
+        showLabels: true,
+        rooms: [],                 // Array of { instanceId: 'r1', typeId: 'kitchen' }
+        placements: {},            // memberId -> { instanceId, x, y } | null
+        selectedMemberId: null
+      };
+
+      function getRoomDefById(typeId) {
+        return ROOM_POOL.find(function (r) { return r.id === typeId; }) || null;
+      }
+
+      function getRoomDefByCode(code) {
+        return ROOM_POOL.find(function (r) { return r.code === code; }) || null;
+      }
+
+      function getMemberById(id) {
+        return FAMILY_MEMBERS.find(function (m) { return m.id === id; }) || null;
+      }
+
+      function makeRoomInstance(typeId) {
+        return { instanceId: 'r' + (instanceSeq++), typeId: typeId };
+      }
+
+      function resetPlacements() {
+        FAMILY_MEMBERS.forEach(function (m) {
+          state.placements[m.id] = null;
+        });
+        state.selectedMemberId = null;
+      }
+
+      function clampPercent(val, min, max) {
+        return Math.max(min, Math.min(max, Math.round(val * 10) / 10));
+      }
+
+      function shuffle(list) {
+        const copy = list.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function generateRandomHouse(minCount, maxCount) {
+        const prevSig = state.rooms.map(function (r) { return r.typeId; }).join(',');
+        let picked = [];
+
+        // Retry a few times so clicking Random House creates a fresh layout
+        for (let attempt = 0; attempt < 8; attempt++) {
+          let count;
+          if (typeof minCount === 'number' && typeof maxCount === 'number') {
+            count = Math.floor(Math.random() * (maxCount - minCount + 1)) + minCount;
+          } else if (state.randomRoomCount !== 'random') {
+            const parsed = Number(state.randomRoomCount);
+            count = Math.max(2, Math.min(ROOM_POOL.length, parsed || 4));
+          } else {
+            count = Math.floor(Math.random() * (ROOM_POOL.length - 3 + 1)) + 3; // 3..8
+          }
+          picked = shuffle(ROOM_POOL).slice(0, count);
+          const nextSig = picked.map(function (r) { return r.id; }).join(',');
+          if (nextSig !== prevSig) break;
+        }
+
+        state.rooms = picked.map(function (r) { return makeRoomInstance(r.id); });
+        resetPlacements();
+        renderAll();
+      }
+
+      function addRoom(typeId) {
+        if (state.isLocked || state.rooms.length >= MAX_ROOMS) return;
+        state.rooms.push(makeRoomInstance(typeId));
+        renderAll();
+      }
+
+      function removeRoom(instanceId) {
+        if (state.isLocked) return;
+        state.rooms = state.rooms.filter(function (r) { return r.instanceId !== instanceId; });
+        FAMILY_MEMBERS.forEach(function (m) {
+          if (state.placements[m.id] && state.placements[m.id].instanceId === instanceId) {
+            state.placements[m.id] = null;
+          }
+        });
+        renderAll();
+      }
+
+      function moveRoom(instanceId, direction) {
+        if (state.isLocked) return;
+        const target = state.rooms.find(function (r) { return r.instanceId === instanceId; });
+        if (!target) return;
+        const targetDef = getRoomDefById(target.typeId);
+        if (!targetDef) return;
+
+        const groupIndices = [];
+        state.rooms.forEach(function (r, idx) {
+          const def = getRoomDefById(r.typeId);
+          if (def && def.placement === targetDef.placement) {
+            groupIndices.push(idx);
+          }
+        });
+
+        const currentIdx = state.rooms.findIndex(function (r) { return r.instanceId === instanceId; });
+        const pos = groupIndices.indexOf(currentIdx);
+        const nextPos = pos + direction;
+        if (nextPos < 0 || nextPos >= groupIndices.length) return;
+
+        const swapIdx = groupIndices[nextPos];
+        const tmp = state.rooms[currentIdx];
+        state.rooms[currentIdx] = state.rooms[swapIdx];
+        state.rooms[swapIdx] = tmp;
+        renderAll();
+      }
+
+      /* =======================================================================
+         5. URL ENCODING / DECODING & QR MODAL
+         ======================================================================= */
+      function getDefaultBaseUrl() {
+        const saved = safeStorageGet(HOSTED_URL_KEY);
+        if (saved && saved.trim()) return saved.trim();
+        try {
+          if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+            return window.location.origin + window.location.pathname;
+          }
+        } catch (e) {
+          // Ignore
+        }
+        return '';
+      }
+
+      function buildStudentUrl(baseOverride) {
+        const rawBase = (typeof baseOverride === 'string' ? baseOverride : getDefaultBaseUrl()).trim();
+        const base = rawBase || 'https://example.com/parts_of_the_house_game.html';
+        const cleanBase = base.split('?')[0].split('#')[0];
+        const codes = state.rooms
+          .map(function (r) {
+            const def = getRoomDefById(r.typeId);
+            return def ? def.code : '';
+          })
+          .filter(Boolean)
+          .join(',');
+
+        const params = new URLSearchParams();
+        params.set('lock', '1');
+        params.set('r', codes || 'k,l,b,t');
+        params.set('c', state.columns);
+        params.set('lb', state.showLabels ? '1' : '0');
+        return cleanBase + '?' + params.toString();
+      }
+
+      function loadStateFromUrl() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('lock') !== '1') return false;
+
+          const rawCodes = (params.get('r') || '').split(',');
+          const validRooms = [];
+          for (let i = 0; i < rawCodes.length && validRooms.length < MAX_ROOMS; i++) {
+            const def = getRoomDefByCode(rawCodes[i].trim().toLowerCase());
+            if (def) validRooms.push(makeRoomInstance(def.id));
+          }
+          if (validRooms.length === 0) return false;
+
+          state.rooms = validRooms;
+          const col = params.get('c');
+          state.columns = ['auto', '1', '2', '3', '4'].indexOf(col) !== -1 ? col : 'auto';
+          state.showLabels = params.get('lb') !== '0';
+          state.isLocked = true;
+          state.isPreviewMode = false;
+          state.editMode = false;
+          resetPlacements();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderQrCode(url) {
+        const box = document.getElementById('qr-code-box');
+        if (!box) return;
+        box.innerHTML = '';
+
+        try {
+          box.innerHTML = QRGen.generateSvg(url);
+          return;
+        } catch (e) {
+          // Graceful fallback image if URL exceeds v10 capacity
+          const img = document.createElement('img');
+          img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=' + encodeURIComponent(url);
+          img.alt = 'QR code for locked house';
+          box.appendChild(img);
+        }
+      }
+
+      function updateQrModal() {
+        const input = document.getElementById('hosted-url-input');
+        const note = document.getElementById('hosted-url-note');
+        const summary = document.getElementById('qr-summary-pill');
+        if (!input || !note || !summary) return;
+
+        const roomNames = state.rooms.map(function (r) {
+          const def = getRoomDefById(r.typeId);
+          return def ? def.label : '';
+        }).filter(Boolean);
+
+        const listText = roomNames.length > 0 ? ' (' + roomNames.join(', ') + ')' : '';
+        summary.textContent = state.rooms.length + (state.rooms.length === 1 ? ' room' : ' rooms') + listText;
+
+        let isHttp = false;
+        try {
+          isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        } catch (e) {
+          isHttp = false;
+        }
+        note.textContent = (!isHttp && !input.value.trim()) ? 'Paste your GitHub Pages / hosted URL' : '';
+
+        renderQrCode(buildStudentUrl(input.value));
+      }
+
+      function openQrModal() {
+        const modal = document.getElementById('qr-modal');
+        const input = document.getElementById('hosted-url-input');
+        if (!modal || !input) return;
+        input.value = getDefaultBaseUrl();
+        updateQrModal();
+        modal.classList.remove('hidden');
+      }
+
+      function closeQrModal() {
+        const modal = document.getElementById('qr-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      /* =======================================================================
+         6. RENDERING FUNCTIONS
+         ======================================================================= */
+      function renderPalette() {
+        const paletteEl = document.getElementById('room-palette');
+        const countPill = document.getElementById('room-count-pill');
+        if (!paletteEl || !countPill) return;
+
+        countPill.textContent = state.rooms.length + ' / ' + MAX_ROOMS;
+        const atMax = state.rooms.length >= MAX_ROOMS;
+
+        paletteEl.innerHTML = ROOM_POOL.map(function (room) {
+          const count = state.rooms.filter(function (r) { return r.typeId === room.id; }).length;
+          return '<button type="button" class="palette-btn" data-add-room="' + room.id + '"' + (atMax ? ' disabled' : '') + '>' +
+            '<span class="palette-thumb">' + room.svg + '</span>' +
+            '<span>' + room.label + '</span>' +
+            (count > 0 ? '<span class="palette-badge">' + count + '</span>' : '') +
+            '</button>';
+        }).join('');
+      }
+
+      function renderControls() {
+        const isTeacher = !state.isLocked;
+        document.querySelectorAll('.teacher-only').forEach(function (el) {
+          if (!isTeacher) {
+            el.classList.add('hidden');
+          } else if (el.id === 'teacher-builder-bar') {
+            el.classList.toggle('hidden', !state.editMode);
+          } else {
+            el.classList.remove('hidden');
+          }
+        });
+
+        const lockedBadge = document.getElementById('locked-badge');
+        if (lockedBadge) lockedBadge.classList.toggle('hidden', !state.isLocked);
+
+        const previewBanner = document.getElementById('preview-banner');
+        if (previewBanner) previewBanner.classList.toggle('hidden', !state.isPreviewMode);
+
+        const editBtn = document.getElementById('btn-toggle-edit');
+        if (editBtn) editBtn.classList.toggle('active', state.editMode);
+
+        document.querySelectorAll('.col-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.cols === state.columns);
+        });
+
+        document.querySelectorAll('.rand-count-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.randRooms === state.randomRoomCount);
+        });
+
+        const labelsBtn = document.getElementById('btn-toggle-labels');
+        if (labelsBtn) {
+          labelsBtn.textContent = state.showLabels ? '🏷️ Labels: On' : '🏷️ Labels: Off';
+          labelsBtn.classList.toggle('off', !state.showLabels);
+        }
+
+        if (isTeacher) renderPalette();
+      }
+
+      function renderTray() {
+        const trayTokensEl = document.getElementById('tray-tokens');
+        const trayHintEl = document.getElementById('tray-hint');
+        if (!trayTokensEl || !trayHintEl) return;
+
+        const unplaced = FAMILY_MEMBERS.filter(function (m) { return !state.placements[m.id]; });
+
+        if (unplaced.length === 0) {
+          trayTokensEl.innerHTML = '<div class="tray-empty-msg">All family members are in the house! Drag anyone back here to return them.</div>';
+        } else {
+          trayTokensEl.innerHTML = unplaced.map(function (m) {
+            const sel = state.selectedMemberId === m.id ? ' is-selected' : '';
+            return '<div class="family-token tray-token' + sel + '" data-member-id="' + m.id + '">' +
+              '<div class="tray-token-avatar">' + m.svg + '</div>' +
+              '<span class="tray-token-label">' + m.role + '</span>' +
+              '</div>';
+          }).join('');
+        }
+
+        if (state.selectedMemberId) {
+          const selected = getMemberById(state.selectedMemberId);
+          trayHintEl.textContent = 'Selected: ' + (selected ? selected.role : '') + ' — tap anywhere inside a room to place, or tap here to return';
+          trayHintEl.className = 'tray-hint selected-mode';
+        } else {
+          trayHintEl.textContent = 'Drag or tap a family member to place them anywhere in a room';
+          trayHintEl.className = 'tray-hint';
+        }
+      }
+
+      function createRoomCardHTML(roomInst, indexInGroup, groupLen) {
+        const def = getRoomDefById(roomInst.typeId);
+        if (!def) return '';
+
+        const placedHere = FAMILY_MEMBERS.filter(function (m) {
+          const p = state.placements[m.id];
+          return p && p.instanceId === roomInst.instanceId;
+        });
+
+        const tokensHTML = placedHere.map(function (m) {
+          const p = state.placements[m.id];
+          const sel = state.selectedMemberId === m.id ? ' is-selected' : '';
+          return '<div class="family-token placed-token' + sel + '" data-member-id="' + m.id + '" style="left:' + p.x + '%;top:' + p.y + '%;">' +
+            '<div class="placed-token-avatar">' + m.svg + '</div>' +
+            '<span class="placed-token-label">' + m.role + '</span>' +
+            '</div>';
+        }).join('');
+
+        const editControlsHTML = !state.isLocked
+          ? '<div class="room-edit-controls">' +
+            '<button type="button" class="room-edit-btn" data-move-room="' + roomInst.instanceId + '" data-dir="-1" title="Move earlier"' + (indexInGroup === 0 ? ' disabled' : '') + '>◀</button>' +
+            '<button type="button" class="room-edit-btn" data-move-room="' + roomInst.instanceId + '" data-dir="1" title="Move later"' + (indexInGroup === groupLen - 1 ? ' disabled' : '') + '>▶</button>' +
+            '<button type="button" class="room-edit-btn remove" data-remove-room="' + roomInst.instanceId + '" title="Remove room">✕</button>' +
+            '</div>'
+          : '';
+
+        const labelHTML = state.showLabels
+          ? '<div class="room-label-badge">' + def.label + '</div>'
+          : '';
+
+        const selectableClass = state.selectedMemberId ? ' selectable-target' : '';
+
+        return '<div class="room-card' + selectableClass + '" data-instance-id="' + roomInst.instanceId + '">' +
+          '<div class="room-svg-layer">' + def.svg + '</div>' +
+          editControlsHTML +
+          tokensHTML +
+          labelHTML +
+          '</div>';
+      }
+
+      function renderHouse() {
+        const interiorRooms = state.rooms.filter(function (r) {
+          const def = getRoomDefById(r.typeId);
+          return def && def.placement === 'interior';
+        });
+        const garageRooms = state.rooms.filter(function (r) {
+          const def = getRoomDefById(r.typeId);
+          return def && def.placement === 'garage';
+        });
+        const yardRooms = state.rooms.filter(function (r) {
+          const def = getRoomDefById(r.typeId);
+          return def && def.placement === 'yard';
+        });
+
+        const emptyMsg = document.getElementById('empty-house-msg');
+        if (emptyMsg) emptyMsg.classList.toggle('hidden', state.rooms.length > 0);
+
+        const mainWrapper = document.getElementById('main-house-wrapper');
+        const interiorGrid = document.getElementById('interior-grid');
+        if (mainWrapper && interiorGrid) {
+          if (interiorRooms.length === 0) {
+            mainWrapper.classList.add('hidden');
+            interiorGrid.innerHTML = '';
+          } else {
+            mainWrapper.classList.remove('hidden');
+            let colClass = 'cols-2';
+            if (state.columns === '1') colClass = 'cols-1';
+            else if (state.columns === '2') colClass = 'cols-2';
+            else if (state.columns === '3') colClass = 'cols-3';
+            else if (state.columns === '4') colClass = 'cols-4';
+            else {
+              if (interiorRooms.length === 1) colClass = 'cols-1';
+              else if (interiorRooms.length >= 5) colClass = 'cols-3';
+              else colClass = 'cols-2';
+            }
+            interiorGrid.className = 'interior-grid ' + colClass;
+            interiorGrid.innerHTML = interiorRooms.map(function (r, idx) {
+              return createRoomCardHTML(r, idx, interiorRooms.length);
+            }).join('');
+          }
+        }
+
+        const garageSlot = document.getElementById('garage-slot');
+        const garageContainer = document.getElementById('garage-container');
+        if (garageSlot && garageContainer) {
+          if (garageRooms.length > 0) {
+            garageSlot.classList.remove('hidden');
+            garageContainer.innerHTML = garageRooms.map(function (r, idx) {
+              return createRoomCardHTML(r, idx, garageRooms.length);
+            }).join('');
+          } else {
+            garageSlot.classList.add('hidden');
+            garageContainer.innerHTML = '';
+          }
+        }
+
+        const yardSlot = document.getElementById('yard-slot');
+        const yardContainer = document.getElementById('yard-container');
+        if (yardSlot && yardContainer) {
+          if (yardRooms.length > 0) {
+            yardSlot.classList.remove('hidden');
+            yardContainer.innerHTML = yardRooms.map(function (r, idx) {
+              return createRoomCardHTML(r, idx, yardRooms.length);
+            }).join('');
+          } else {
+            yardSlot.classList.add('hidden');
+            yardContainer.innerHTML = '';
+          }
+        }
+      }
+
+      function attachDynamicListeners() {
+        document.querySelectorAll('[data-add-room]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            addRoom(btn.dataset.addRoom);
+          });
+        });
+
+        document.querySelectorAll('[data-move-room]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            moveRoom(btn.dataset.moveRoom, Number(btn.dataset.dir));
+          });
+        });
+
+        document.querySelectorAll('[data-remove-room]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            removeRoom(btn.dataset.removeRoom);
+          });
+        });
+
+        document.querySelectorAll('.family-token').forEach(function (el) {
+          el.addEventListener('pointerdown', handleTokenPointerDown);
+        });
+
+        document.querySelectorAll('.room-card').forEach(function (card) {
+          card.addEventListener('click', function (e) {
+            if (e.target.closest('.family-token') || e.target.closest('.room-edit-btn')) return;
+            if (!state.selectedMemberId) return;
+            const rect = card.getBoundingClientRect();
+            const x = clampPercent(((e.clientX - rect.left) / rect.width) * 100, 12, 88);
+            const y = clampPercent(((e.clientY - rect.top) / rect.height) * 100, 18, 86);
+            state.placements[state.selectedMemberId] = {
+              instanceId: card.dataset.instanceId,
+              x: x,
+              y: y
+            };
+            state.selectedMemberId = null;
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderControls();
+        renderTray();
+        renderHouse();
+        attachDynamicListeners();
+      }
+
+      /* =======================================================================
+         7. POINTER EVENTS DRAG-AND-DROP
+         ======================================================================= */
+      let dragCtx = null;
+
+      function createDragGhost(member) {
+        const ghost = document.createElement('div');
+        ghost.className = 'drag-ghost';
+        ghost.innerHTML =
+          '<div class="drag-ghost-avatar">' + member.svg + '</div>' +
+          '<span class="drag-ghost-label">' + member.role + '</span>';
+        document.body.appendChild(ghost);
+        return ghost;
+      }
+
+      function positionGhost(ghost, clientX, clientY) {
+        const rect = ghost.getBoundingClientRect();
+        const x = clientX - rect.width / 2;
+        const y = clientY - rect.height / 2;
+        ghost.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+      }
+
+      function findDropTarget(clientX, clientY) {
+        const els = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [];
+        for (let i = 0; i < els.length; i++) {
+          const el = els[i];
+          if (el.classList && el.classList.contains('room-card')) {
+            return { type: 'room', instanceId: el.dataset.instanceId, el: el };
+          }
+          if (el.id === 'family-tray') {
+            return { type: 'tray', instanceId: null, el: el };
+          }
+        }
+        return null;
+      }
+
+      function clearDropHighlight() {
+        if (dragCtx && dragCtx.highlightedEl) {
+          dragCtx.highlightedEl.classList.remove('drop-highlight');
+          dragCtx.highlightedEl = null;
+        }
+      }
+
+      function cleanupDragListeners() {
+        window.removeEventListener('pointermove', handleWindowPointerMove);
+        window.removeEventListener('pointerup', handleWindowPointerUp);
+        window.removeEventListener('pointercancel', handleWindowPointerCancel);
+      }
+
+      function handleTokenPointerDown(e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const sourceEl = e.currentTarget;
+        dragCtx = {
+          pointerId: e.pointerId,
+          memberId: sourceEl.dataset.memberId,
+          sourceEl: sourceEl,
+          startX: e.clientX,
+          startY: e.clientY,
+          isDragging: false,
+          ghostEl: null,
+          highlightedEl: null
+        };
+
+        window.addEventListener('pointermove', handleWindowPointerMove, { passive: false });
+        window.addEventListener('pointerup', handleWindowPointerUp);
+        window.addEventListener('pointercancel', handleWindowPointerCancel);
+      }
+
+      function handleWindowPointerMove(e) {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+
+        const dx = e.clientX - dragCtx.startX;
+        const dy = e.clientY - dragCtx.startY;
+
+        if (!dragCtx.isDragging && Math.hypot(dx, dy) > 6) {
+          dragCtx.isDragging = true;
+          const member = getMemberById(dragCtx.memberId);
+          if (member) {
+            dragCtx.ghostEl = createDragGhost(member);
+            dragCtx.sourceEl.classList.add('is-dragging-source');
+          }
+        }
+
+        if (dragCtx.isDragging && dragCtx.ghostEl) {
+          e.preventDefault();
+          positionGhost(dragCtx.ghostEl, e.clientX, e.clientY);
+
+          const target = findDropTarget(e.clientX, e.clientY);
+          const nextEl = target ? target.el : null;
+          if (dragCtx.highlightedEl !== nextEl) {
+            clearDropHighlight();
+            if (nextEl) {
+              nextEl.classList.add('drop-highlight');
+              dragCtx.highlightedEl = nextEl;
+            }
+          }
+        }
+      }
+
+      function handleWindowPointerUp(e) {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+
+        const isDragging = dragCtx.isDragging;
+        const memberId = dragCtx.memberId;
+        clearDropHighlight();
+        if (dragCtx.ghostEl) dragCtx.ghostEl.remove();
+        if (dragCtx.sourceEl) dragCtx.sourceEl.classList.remove('is-dragging-source');
+        cleanupDragListeners();
+        dragCtx = null;
+
+        if (isDragging) {
+          const target = findDropTarget(e.clientX, e.clientY);
+          if (target && target.type === 'room') {
+            const rect = target.el.getBoundingClientRect();
+            const x = clampPercent(((e.clientX - rect.left) / rect.width) * 100, 12, 88);
+            const y = clampPercent(((e.clientY - rect.top) / rect.height) * 100, 18, 86);
+            state.placements[memberId] = {
+              instanceId: target.instanceId,
+              x: x,
+              y: y
+            };
+          } else {
+            state.placements[memberId] = null;
+          }
+          state.selectedMemberId = null;
+          renderAll();
+        } else {
+          state.selectedMemberId = state.selectedMemberId === memberId ? null : memberId;
+          renderAll();
+        }
+      }
+
+      function handleWindowPointerCancel(e) {
+        if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+        clearDropHighlight();
+        if (dragCtx.ghostEl) dragCtx.ghostEl.remove();
+        if (dragCtx.sourceEl) dragCtx.sourceEl.classList.remove('is-dragging-source');
+        cleanupDragListeners();
+        dragCtx = null;
+      }
+
+      /* =======================================================================
+         8. SAFE FULLSCREEN HELPER (WITH EXPANDED FALLBACK FOR IFRAMES)
+         ======================================================================= */
+      function updateFullscreenButtonLabel() {
+        const label = document.getElementById('fullscreen-label');
+        if (!label) return;
+        const active = Boolean(document.fullscreenElement) || document.body.classList.contains('is-expanded');
+        label.textContent = active ? 'Exit Full' : 'Full';
+      }
+
+      function toggleExpandedFallback() {
+        document.body.classList.toggle('is-expanded');
+        updateFullscreenButtonLabel();
+      }
+
+      function toggleFullscreenSafe() {
+        try {
+          if (document.fullscreenElement) {
+            if (document.exitFullscreen) {
+              const p = document.exitFullscreen();
+              if (p && typeof p.catch === 'function') {
+                p.catch(function () { toggleExpandedFallback(); });
+              }
+            } else {
+              toggleExpandedFallback();
+            }
+            return;
+          }
+
+          if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+            const p = document.documentElement.requestFullscreen();
+            if (p && typeof p.catch === 'function') {
+              p.catch(function () { toggleExpandedFallback(); });
+            }
+          } else {
+            toggleExpandedFallback();
+          }
+        } catch (e) {
+          toggleExpandedFallback();
+        }
+      }
+
+      /* =======================================================================
+         9. STATIC EVENT LISTENERS & INITIALIZATION
+         ======================================================================= */
+      function initEvents() {
+        const btnRandomHeader = document.getElementById('btn-random-house');
+        if (btnRandomHeader) {
+          btnRandomHeader.addEventListener('click', function () {
+            if (!state.isLocked) generateRandomHouse();
+          });
+        }
+
+        const btnEmptyRandom = document.getElementById('btn-empty-random');
+        if (btnEmptyRandom) {
+          btnEmptyRandom.addEventListener('click', function () {
+            if (!state.isLocked) generateRandomHouse();
+          });
+        }
+
+        const btnEdit = document.getElementById('btn-toggle-edit');
+        if (btnEdit) {
+          btnEdit.addEventListener('click', function () {
+            if (state.isLocked) return;
+            state.editMode = !state.editMode;
+            renderAll();
+          });
+        }
+
+        const btnRandom = document.getElementById('btn-builder-random');
+        if (btnRandom) {
+          btnRandom.addEventListener('click', function () {
+            if (!state.isLocked) generateRandomHouse();
+          });
+        }
+
+        document.querySelectorAll('.rand-count-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (state.isLocked) return;
+            state.randomRoomCount = btn.dataset.randRooms;
+            generateRandomHouse();
+          });
+        });
+
+        const btnClear = document.getElementById('btn-builder-clear');
+        if (btnClear) {
+          btnClear.addEventListener('click', function () {
+            if (state.isLocked) return;
+            state.rooms = [];
+            resetPlacements();
+            renderAll();
+          });
+        }
+
+        document.querySelectorAll('.col-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (state.isLocked) return;
+            state.columns = btn.dataset.cols;
+            renderAll();
+          });
+        });
+
+        const btnLabels = document.getElementById('btn-toggle-labels');
+        if (btnLabels) {
+          btnLabels.addEventListener('click', function () {
+            if (state.isLocked) return;
+            state.showLabels = !state.showLabels;
+            renderAll();
+          });
+        }
+
+        const btnReset = document.getElementById('btn-reset');
+        if (btnReset) {
+          btnReset.addEventListener('click', function () {
+            resetPlacements();
+            renderAll();
+          });
+        }
+
+        const trayEl = document.getElementById('family-tray');
+        if (trayEl) {
+          trayEl.addEventListener('click', function (e) {
+            if (e.target.closest('.family-token')) return;
+            if (!state.selectedMemberId) return;
+            state.placements[state.selectedMemberId] = null;
+            state.selectedMemberId = null;
+            renderAll();
+          });
+        }
+
+        const btnLockQr = document.getElementById('btn-lock-qr');
+        if (btnLockQr) {
+          btnLockQr.addEventListener('click', function () {
+            if (!state.isLocked) openQrModal();
+          });
+        }
+
+        const btnCloseQr = document.getElementById('btn-close-qr');
+        if (btnCloseQr) {
+          btnCloseQr.addEventListener('click', closeQrModal);
+        }
+
+        const qrModal = document.getElementById('qr-modal');
+        if (qrModal) {
+          qrModal.addEventListener('click', function (e) {
+            if (e.target === qrModal) closeQrModal();
+          });
+        }
+
+        const hostedInput = document.getElementById('hosted-url-input');
+        if (hostedInput) {
+          hostedInput.addEventListener('input', function () {
+            safeStorageSet(HOSTED_URL_KEY, hostedInput.value.trim());
+            updateQrModal();
+          });
+        }
+
+        const btnCopyLink = document.getElementById('btn-copy-link');
+        if (btnCopyLink) {
+          btnCopyLink.addEventListener('click', function () {
+            const url = buildStudentUrl(hostedInput ? hostedInput.value : '');
+            safeCopyText(url);
+            btnCopyLink.textContent = '✅ Link Copied!';
+            setTimeout(function () {
+              btnCopyLink.textContent = '📋 Copy Student Link';
+            }, 1800);
+          });
+        }
+
+        const btnPreview = document.getElementById('btn-preview-student');
+        if (btnPreview) {
+          btnPreview.addEventListener('click', function () {
+            closeQrModal();
+            state.isLocked = true;
+            state.isPreviewMode = true;
+            state.editMode = false;
+            state.selectedMemberId = null;
+            renderAll();
+          });
+        }
+
+        const btnExitPreview = document.getElementById('btn-exit-preview');
+        if (btnExitPreview) {
+          btnExitPreview.addEventListener('click', function () {
+            state.isLocked = false;
+            state.isPreviewMode = false;
+            state.selectedMemberId = null;
+            renderAll();
+          });
+        }
+
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        if (btnFullscreen) {
+          btnFullscreen.addEventListener('click', toggleFullscreenSafe);
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenButtonLabel);
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            closeQrModal();
+            if (state.selectedMemberId) {
+              state.selectedMemberId = null;
+              renderAll();
+            }
+          }
+        });
+      }
+
+      function initApp() {
+        initEvents();
+        const loadedFromUrl = loadStateFromUrl();
+        if (!loadedFromUrl) {
+          generateRandomHouse(4, 6);
+        } else {
+          renderAll();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
