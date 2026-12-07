@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Family House — Interactive ESL Classroom Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FDFBF7;
+      --ink-dark: #2B303A;
+      --roof-terracotta: #D96B52;
+      --roof-dark: #B54E38;
+      --wall-cream: #FFFDF9;
+      --wall-border: #D8CFC2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-cream);
+      color: var(--ink-dark);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+
+    h1, .font-display {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+
+    /* Subtle tactile button press */
+    .btn-tactile {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-tactile:active {
+      transform: translateY(2px);
+    }
+
+    /* House roof polygon styling */
+    .house-roof {
+      clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+      background: linear-gradient(180deg, #E27860 0%, #C85A42 100%);
+    }
+
+    /* Draggable family token styling */
+    .family-token {
+      touch-action: none;
+      cursor: grab;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+      will-change: transform, left, top;
+    }
+
+    .family-token.dragging {
+      cursor: grabbing;
+      transform: scale(1.13) rotate(-2deg);
+      box-shadow: 0 18px 30px -6px rgba(43, 48, 58, 0.28), 0 6px 12px -3px rgba(43, 48, 58, 0.15);
+      z-index: 9999 !important;
+      transition: transform 0.08s ease;
+    }
+
+    .family-token.returning {
+      transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), top 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
+    }
+
+    .family-token.locked {
+      cursor: default;
+      box-shadow: 0 4px 10px -2px rgba(43, 48, 58, 0.12);
+    }
+
+    /* Disabled classroom button state when screen is locked */
+    .control-locked {
+      opacity: 0.42;
+      pointer-events: none;
+      filter: grayscale(35%);
+    }
+
+    /* Room card subtle hover/drop highlight */
+    .room-box {
+      transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .room-box.highlight-drop {
+      box-shadow: inset 0 0 0 3px #3B82F6, 0 8px 18px rgba(59, 130, 246, 0.18);
+    }
+
+    /* Blank slots in visual scaffolding guide */
+    .blank-person {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      padding: 0 8px;
+      border-bottom: 3px solid #2563EB;
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border-radius: 6px 6px 2px 2px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .blank-room {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 84px;
+      padding: 0 8px;
+      border-bottom: 3px solid #059669;
+      background-color: #ECFDF5;
+      color: #047857;
+      border-radius: 6px 6px 2px 2px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .blank-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      padding: 0 8px;
+      border-bottom: 3px solid #EA580C;
+      background-color: #FFF7ED;
+      color: #C2410C;
+      border-radius: 6px 6px 2px 2px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    /* Pronoun toggle pill */
+    .pronoun-chip {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pronoun-chip:hover {
+      filter: brightness(0.96);
+    }
+
+    /* Progress checkboxes in Ask & Answer guide */
+    .qa-step-card {
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .qa-step-card.completed {
+      background-color: #ECFDF5;
+      border-color: #6EE7B7;
+    }
+    .qa-checkbox {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .qa-checkbox:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body class="flex flex-col w-screen h-dvh overflow-hidden select-none">
+
+  <!-- TOP HEADER BAR (Compact, high-contrast classroom controls) -->
+  <header class="w-full h-14 px-4 md:px-6 bg-white border-b border-[#EAE3D5] flex items-center justify-between shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.03)] z-20">
+    <!-- Left: Title & Friendly House Emblem -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shadow-xs">
+        <svg class="w-5 h-5 text-amber-600" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
+          <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+        </svg>
+      </div>
+      <h1 class="font-display text-xl md:text-2xl font-bold tracking-tight text-[#2B303A]">
+        My Family House
+      </h1>
+
+      <!-- 4-Digit House Code Pill & Load Code Trigger -->
+      <div class="flex items-center gap-1.5 bg-amber-50/90 border border-amber-200/90 rounded-xl pl-2.5 pr-1 py-1 shadow-2xs">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800/75 hidden sm:inline">Code</span>
+        <span id="houseCodeDisplay" class="font-display font-bold text-sm md:text-base text-amber-900 tracking-widest tabular-nums">0000</span>
+        <button id="openLoadCodeBtn" type="button" title="Enter 4-digit House Code"
+          class="btn-tactile lockable-control ml-0.5 flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-amber-100/80 text-amber-800 font-bold text-xs border border-amber-200 shadow-2xs">
+          <svg class="w-3.5 h-3.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5l-3.9 19.5m-2.1-19.5l-3.9 19.5" />
+          </svg>
+          <span>Load Code</span>
+        </button>
+      </div>
+
+      <!-- Subtle Screen Locked Status Pill -->
+      <span id="lockedStatusBadge"
+        class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] md:text-xs tracking-wide">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+        </svg>
+        Screen Locked
+      </span>
+    </div>
+
+    <!-- Right: Clean Classroom Action Buttons -->
+    <div class="flex items-center gap-2 md:gap-2.5">
+      <!-- Toggle Room Names -->
+      <button id="toggleLabelsBtn" type="button"
+        class="btn-tactile lockable-control flex items-center gap-1.5 px-3 py-1.5 md:px-3.5 md:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-bold text-xs md:text-sm border border-slate-200/90 shadow-xs">
+        <svg id="eyeIcon" class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span id="toggleLabelsText">Hide Room Names</span>
+      </button>
+
+      <!-- Reset Tokens -->
+      <button id="resetTokensBtn" type="button"
+        class="btn-tactile lockable-control flex items-center gap-1.5 px-3 py-1.5 md:px-3.5 md:py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs md:text-sm border border-sky-200 shadow-xs">
+        <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+        </svg>
+        <span>Reset Tokens</span>
+      </button>
+
+      <!-- New House -->
+      <button id="newHouseBtn" type="button"
+        class="btn-tactile lockable-control flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs md:text-sm border border-amber-600 shadow-sm">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>New House</span>
+      </button>
+
+      <!-- Lock / Unlock Screen Toggle Button (Always interactive) -->
+      <button id="lockToggleBtn" type="button" aria-pressed="false"
+        class="btn-tactile flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs md:text-sm border border-emerald-700 shadow-sm">
+        <svg id="lockBtnIcon" class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+        <span id="lockBtnText">Lock</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE: Fits cleanly inside remaining viewport height -->
+  <main class="flex-1 w-full h-[calc(100dvh-3.5rem)] p-3 md:p-4 flex flex-col lg:flex-row gap-3 md:gap-4 overflow-hidden">
+
+    <!-- LEFT / CENTER AREA (~68% width): CUTAWAY HOUSE STAGE -->
+    <section id="houseStage" class="w-full lg:w-[68%] h-[58%] lg:h-full flex flex-col items-center justify-end relative rounded-3xl bg-[#F6F1E7] border border-[#E5DEC9] p-2.5 md:p-4 shadow-inner overflow-hidden">
+      
+      <!-- Decorative soft sky clouds in background -->
+      <svg class="absolute top-3 left-6 w-20 h-10 text-white/80 pointer-events-none" viewBox="0 0 100 50" fill="currentColor">
+        <path d="M25,40 H75 A15,15 0 0,0 75,12 A20,20 0 0,0 38,8 A16,16 0 0,0 25,40 Z" />
+      </svg>
+      <svg class="absolute top-5 right-10 w-16 h-8 text-white/70 pointer-events-none" viewBox="0 0 100 50" fill="currentColor">
+        <path d="M25,40 H75 A15,15 0 0,0 75,12 A20,20 0 0,0 38,8 A16,16 0 0,0 25,40 Z" />
+      </svg>
+
+      <!-- House + Optional Yard Wrapper -->
+      <div id="propertyContainer" class="w-full h-full flex items-end justify-center gap-2.5 md:gap-3.5 z-10">
+        
+        <!-- Main Cutaway House Structure -->
+        <div id="houseBuilding" class="h-full flex flex-col items-center justify-end transition-all duration-300" style="width: 100%;">
+          
+          <!-- Pitched Roof with Chimney & Attic Window -->
+          <div class="w-[103%] h-[15%] min-h-[54px] max-h-[82px] relative flex items-end justify-center shrink-0">
+            <!-- Chimney -->
+            <div id="houseChimney" class="absolute right-[18%] top-[12%] w-7 md:w-9 h-[65%] bg-[#B8523B] border-2 border-[#8F3B28] rounded-t-md transition-colors duration-300">
+              <div id="houseChimneyCap" class="w-[125%] -left-[12.5%] relative h-2.5 bg-[#9E422D] rounded-xs transition-colors duration-300"></div>
+            </div>
+            <!-- Triangle Roof -->
+            <div id="houseRoofShape" class="house-roof w-full h-full relative flex items-center justify-center shadow-md transition-all duration-300">
+              <!-- Roof Trim Line -->
+              <div id="houseAtticWindow" class="w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#FFF9EB] border-4 border-[#9E422D] flex items-center justify-center mt-3 shadow-inner transition-colors duration-300">
+                <div id="houseAtticPaneH" class="w-full h-0.5 bg-[#9E422D]"></div>
+                <div id="houseAtticPaneV" class="h-full w-0.5 bg-[#9E422D] absolute"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- House Interior Rooms Container -->
+          <div id="roomsGrid" class="w-full flex-1 bg-[#FFFDF9] border-x-[6px] border-b-[8px] border-[#C9BFA9] rounded-b-2xl p-2 md:p-2.5 grid gap-2 md:gap-2.5 shadow-lg overflow-hidden transition-colors duration-300">
+            <!-- Rooms injected dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Outdoor Yard Container (Rendered only when 'yard' is in the random room pool) -->
+        <div id="yardSlot" class="hidden h-[85%] w-[28%] shrink-0 flex-col justify-end">
+          <!-- Yard card injected dynamically via JS -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR (~32% width): FAMILY TOKENS DOCK + VISUAL SCAFFOLDING GUIDE -->
+    <aside class="w-full lg:w-[32%] h-[42%] lg:h-full flex flex-row lg:flex-col gap-3 md:gap-3.5 shrink-0">
+      
+      <!-- TOP HALF: DRAGGABLE FAMILY TOKENS DOCK -->
+      <div class="w-1/2 lg:w-full lg:h-[46%] bg-white rounded-3xl border border-[#E5DEC9] p-2.5 md:p-3.5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="font-display font-bold text-sm md:text-base text-slate-700 tracking-wide flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+            Family Members
+          </span>
+          <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Drag &amp; Drop</span>
+        </div>
+
+        <!-- 2x3 Grid of Dock Slots -->
+        <div id="tokenDockGrid" class="flex-1 grid grid-cols-3 gap-2 md:gap-2.5 items-center justify-items-center">
+          <!-- 6 Dock Placeholders generated via JS -->
+        </div>
+      </div>
+
+      <!-- BOTTOM HALF: VISUAL SENTENCE SCAFFOLDING GUIDE -->
+      <div class="w-1/2 lg:w-full lg:h-[54%] bg-white rounded-3xl border border-[#E5DEC9] p-3 md:p-4 shadow-sm flex flex-col justify-between overflow-hidden">
+        
+        <!-- Card Header + Interactive Pronoun Switcher -->
+        <div class="flex items-center justify-between gap-1 border-b border-slate-100 pb-2">
+          <span class="font-display font-bold text-sm md:text-base text-slate-800 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4.5 6.375a4.125 4.125 0 118.25 0 4.125 4.125 0 01-8.25 0zM14.25 8.625a3.375 3.375 0 116.75 0 3.375 3.375 0 01-6.75 0zM1.5 19.125a7.125 7.125 0 0114.25 0v.003l-.001.119a.75.75 0 01-.363.63 13.067 13.067 0 01-6.761 1.873c-2.472 0-4.786-.684-6.76-1.873a.75.75 0 01-.364-.63l-.001-.122zM17.25 19.128l-.001.144a2.25 2.25 0 01-.233.96 10.088 10.088 0 005.06-1.01.75.75 0 00.42-.643 4.875 4.875 0 00-6.957-4.611 8.586 8.586 0 011.71 5.157v.003z" />
+            </svg>
+            Ask &amp; Answer
+          </span>
+
+          <div class="flex items-center gap-1.5">
+            <!-- Reset Checkboxes Button (Appears subtly to clear progress) -->
+            <button id="resetProgressBtn" type="button" title="Clear progress checkmarks"
+              class="btn-tactile lockable-control px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-[11px] font-extrabold">
+              Clear
+            </button>
+
+            <!-- Tap-to-toggle he / she highlight -->
+            <button id="pronounToggleBtn" type="button" title="Tap to highlight he or she"
+              class="pronoun-chip lockable-control flex items-center bg-slate-100 border border-slate-200 rounded-full p-0.5 text-[11px] md:text-xs font-extrabold">
+              <span id="chipHe" class="px-2 py-0.5 rounded-full bg-blue-600 text-white transition-colors">he</span>
+              <span id="chipShe" class="px-2 py-0.5 rounded-full text-slate-600 transition-colors">she</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sentence Frames Container -->
+        <div class="flex-1 flex flex-col justify-evenly py-1 gap-2">
+          
+          <!-- Q1 & A1 Block -->
+          <div id="qaStep1Card" class="qa-step-card bg-slate-50/90 rounded-2xl p-2.5 md:p-3 border border-slate-200/70 flex items-center gap-2.5">
+            <!-- Progress Checkbox -->
+            <button type="button" id="qaCheck1" role="checkbox" aria-checked="false" aria-label="Mark Question 1 and Answer 1 complete"
+              class="qa-checkbox lockable-control w-7 h-7 md:w-8 md:h-8 rounded-xl border-2 border-slate-300 bg-white hover:border-emerald-500 flex items-center justify-center shrink-0 shadow-2xs">
+              <svg class="w-4 h-4 md:w-5 md:h-5 text-white opacity-0 transition-opacity pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </button>
+
+            <div class="flex-1 flex flex-col gap-1.5">
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-700 font-extrabold text-xs shrink-0 mt-0.5">Q1</span>
+                <p class="text-sm md:text-[15px] font-bold text-slate-800 leading-snug">
+                  Where is <span class="blank-person text-xs md:text-sm">person</span>?
+                </p>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 font-extrabold text-xs shrink-0 mt-0.5">A1</span>
+                <p class="text-sm md:text-[15px] font-bold text-slate-800 leading-snug">
+                  <span class="blank-person text-xs md:text-sm">Person</span> is in the <span class="blank-room text-xs md:text-sm">room</span>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q2 & A2 Block -->
+          <div id="qaStep2Card" class="qa-step-card bg-slate-50/90 rounded-2xl p-2.5 md:p-3 border border-slate-200/70 flex items-center gap-2.5">
+            <!-- Progress Checkbox -->
+            <button type="button" id="qaCheck2" role="checkbox" aria-checked="false" aria-label="Mark Question 2 and Answer 2 complete"
+              class="qa-checkbox lockable-control w-7 h-7 md:w-8 md:h-8 rounded-xl border-2 border-slate-300 bg-white hover:border-emerald-500 flex items-center justify-center shrink-0 shadow-2xs">
+              <svg class="w-4 h-4 md:w-5 md:h-5 text-white opacity-0 transition-opacity pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </button>
+
+            <div class="flex-1 flex flex-col gap-1.5">
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-700 font-extrabold text-xs shrink-0 mt-0.5">Q2</span>
+                <p class="text-sm md:text-[15px] font-bold text-slate-800 leading-snug">
+                  What can <span class="pronoun-target font-extrabold text-blue-700 underline decoration-2">he</span> do in the <span class="blank-room text-xs md:text-sm">room</span>?
+                </p>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-700 font-extrabold text-xs shrink-0 mt-0.5">A2</span>
+                <p class="text-sm md:text-[15px] font-bold text-slate-800 leading-snug">
+                  <span class="pronoun-target-cap font-extrabold text-blue-700 underline decoration-2">He</span> can <span class="blank-action text-xs md:text-sm">action</span> in the <span class="blank-room text-xs md:text-sm">room</span>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Color-coded Visual Legend Footer -->
+        <div class="flex items-center justify-around pt-1.5 border-t border-slate-100 text-[11px] font-extrabold">
+          <span class="flex items-center gap-1 text-blue-700">
+            <span class="w-2.5 h-2.5 rounded-xs bg-blue-500 inline-block"></span> Person
+          </span>
+          <span class="flex items-center gap-1 text-emerald-700">
+            <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Room
+          </span>
+          <span class="flex items-center gap-1 text-orange-700">
+            <span class="w-2.5 h-2.5 rounded-xs bg-orange-500 inline-block"></span> Action
+          </span>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- Floating Layer for Freely Draggable Family Tokens -->
+  <div id="floatingTokenLayer" class="fixed inset-0 pointer-events-none z-50"></div>
+
+  <!-- 4-DIGIT HOUSE CODE MODAL (Touch-friendly Keypad for Smartboard & iPad) -->
+  <div id="loadCodeModal" class="hidden fixed inset-0 z-[10000] bg-slate-900/45 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-[#E5DEC9] shadow-2xl w-full max-w-[330px] p-5 flex flex-col gap-4 animate-[fadeIn_0.15s_ease-out]">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-lg font-bold text-slate-800 leading-tight">Enter House Code</h2>
+          <p class="text-xs font-semibold text-slate-500">Type the 4-digit code from the iPad</p>
+        </div>
+        <button id="closeLoadCodeBtn" type="button" aria-label="Close modal"
+          class="btn-tactile w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 4 Digit Display Boxes -->
+      <div id="codeDigitBoxes" class="grid grid-cols-4 gap-2.5 px-2">
+        <div class="digit-slot h-14 rounded-2xl border-2 border-amber-400 bg-amber-50/70 flex items-center justify-center font-display text-2xl font-bold text-slate-800 shadow-inner">_</div>
+        <div class="digit-slot h-14 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center font-display text-2xl font-bold text-slate-800 shadow-inner">_</div>
+        <div class="digit-slot h-14 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center font-display text-2xl font-bold text-slate-800 shadow-inner">_</div>
+        <div class="digit-slot h-14 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center font-display text-2xl font-bold text-slate-800 shadow-inner">_</div>
+      </div>
+
+      <!-- Touch Numeric Keypad (0-9, Clear, Backspace) -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-digit="1" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">1</button>
+        <button type="button" data-digit="2" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">2</button>
+        <button type="button" data-digit="3" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">3</button>
+        <button type="button" data-digit="4" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">4</button>
+        <button type="button" data-digit="5" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">5</button>
+        <button type="button" data-digit="6" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">6</button>
+        <button type="button" data-digit="7" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">7</button>
+        <button type="button" data-digit="8" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">8</button>
+        <button type="button" data-digit="9" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">9</button>
+        <button type="button" id="keypadClearBtn" class="btn-tactile h-12 rounded-xl bg-rose-50 hover:bg-rose-100 font-bold text-xs uppercase tracking-wider text-rose-700 border border-rose-200">Clear</button>
+        <button type="button" data-digit="0" class="keypad-btn btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200/80 font-display text-xl font-bold text-slate-800 border border-slate-200">0</button>
+        <button type="button" id="keypadBackBtn" aria-label="Backspace" class="btn-tactile h-12 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 border border-slate-200 flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="cancelLoadCodeBtn"
+          class="btn-tactile py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-200">
+          Cancel
+        </button>
+        <button type="button" id="confirmLoadCodeBtn" disabled
+          class="btn-tactile py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-sm border border-amber-600 shadow-sm">
+          Load House
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. ROOMS & FAMILY MEMBERS DATA DEFINITIONS (WITH CUSTOM SVG ILLUSTRATIONS)
+     * =========================================================================
+     */
+    const ROOMS_DATA = {
+      kitchen: {
+        id: 'kitchen',
+        label: 'kitchen',
+        bg: '#FFF8EB',
+        border: '#FCD34D',
+        pillBg: '#FEF3C7',
+        pillText: '#B45309',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Upper Cabinets -->
+            <rect x="14" y="8" width="66" height="28" rx="4" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+            <line x1="47" y1="8" x2="47" y2="36" stroke="#D97706" stroke-width="2"/>
+            <circle cx="42" cy="24" r="2" fill="#B45309"/>
+            <circle cx="52" cy="24" r="2" fill="#B45309"/>
+            <!-- Fridge -->
+            <rect x="128" y="14" width="38" height="84" rx="5" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2"/>
+            <line x1="128" y1="44" x2="166" y2="44" stroke="#0284C7" stroke-width="2"/>
+            <line x1="134" y1="24" x2="134" y2="36" stroke="#0369A1" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="134" y1="54" x2="134" y2="72" stroke="#0369A1" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Counter & Stove -->
+            <rect x="14" y="58" width="106" height="40" rx="4" fill="#FDBA74" stroke="#C2410C" stroke-width="2"/>
+            <!-- Stove Oven -->
+            <rect x="24" y="64" width="38" height="30" rx="3" fill="#475569" stroke="#1E293B" stroke-width="1.8"/>
+            <rect x="30" y="72" width="26" height="16" rx="2" fill="#94A3B8"/>
+            <!-- Cooking Pot on Stove -->
+            <rect x="32" y="48" width="22" height="10" rx="2" fill="#EF4444" stroke="#991B1B" stroke-width="1.5"/>
+            <path d="M36 43 Q38 38 36 34 M44 43 Q46 38 44 34" stroke="#94A3B8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <!-- Sink & Faucet -->
+            <rect x="74" y="54" width="34" height="5" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5"/>
+            <path d="M91 54 V44 Q91 40 96 40 Q100 40 100 44" stroke="#475569" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      dining_room: {
+        id: 'dining_room',
+        label: 'dining room',
+        bg: '#FFF5F5',
+        border: '#FCA5A5',
+        pillBg: '#FEE2E2',
+        pillText: '#B91C1C',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Hanging Pendant Lamp -->
+            <line x1="90" y1="2" x2="90" y2="18" stroke="#78350F" stroke-width="2.2"/>
+            <path d="M74 30 Q90 14 106 30 Z" fill="#FBBF24" stroke="#B45309" stroke-width="2"/>
+            <circle cx="90" cy="31" r="4" fill="#FEF08A"/>
+            <!-- Left Chair -->
+            <path d="M32 46 V96 M32 70 H54 V96" stroke="#9A3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <!-- Right Chair -->
+            <path d="M148 46 V96 M148 70 H126 V96" stroke="#9A3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <!-- Dining Table -->
+            <rect x="44" y="60" width="92" height="8" rx="3" fill="#D97706" stroke="#92400E" stroke-width="2"/>
+            <rect x="58" y="68" width="7" height="28" rx="2" fill="#B45309"/>
+            <rect x="115" y="68" width="7" height="28" rx="2" fill="#B45309"/>
+            <!-- Fruit Bowl & Pitcher on Table -->
+            <path d="M76 52 H104 Q100 60 90 60 Q80 60 76 52 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8"/>
+            <circle cx="85" cy="50" r="4" fill="#EF4444"/>
+            <circle cx="94" cy="49" r="4.5" fill="#22C55E"/>
+            <circle cx="90" cy="51" r="3.5" fill="#F59E0B"/>
+          </svg>
+        `
+      },
+      living_room: {
+        id: 'living_room',
+        label: 'living room',
+        bg: '#F0FDF4',
+        border: '#86EFAC',
+        pillBg: '#DCFCE7',
+        pillText: '#15803D',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Framed Wall Picture -->
+            <rect x="34" y="10" width="34" height="24" rx="3" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/>
+            <circle cx="45" cy="18" r="3" fill="#F59E0B"/>
+            <path d="M38 30 L47 22 L54 28 L60 23 L64 30 Z" fill="#22C55E"/>
+            <!-- Floor Lamp -->
+            <line x1="154" y1="36" x2="154" y2="94" stroke="#78350F" stroke-width="3"/>
+            <line x1="144" y1="94" x2="164" y2="94" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="142,36 166,36 161,18 147,18" fill="#FDE047" stroke="#CA8A04" stroke-width="2"/>
+            <!-- Cozy Sofa -->
+            <rect x="20" y="54" width="76" height="32" rx="8" fill="#34D399" stroke="#047857" stroke-width="2.2"/>
+            <rect x="14" y="64" width="12" height="26" rx="5" fill="#10B981" stroke="#047857" stroke-width="2"/>
+            <rect x="90" y="64" width="12" height="26" rx="5" fill="#10B981" stroke="#047857" stroke-width="2"/>
+            <rect x="24" y="72" width="68" height="14" rx="4" fill="#6EE7B7" stroke="#059669" stroke-width="1.5"/>
+            <!-- TV Stand & Television -->
+            <rect x="112" y="72" width="32" height="22" rx="3" fill="#D97706" stroke="#92400E" stroke-width="1.8"/>
+            <rect x="114" y="46" width="28" height="20" rx="3" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+            <rect x="117" y="49" width="22" height="14" rx="1.5" fill="#38BDF8"/>
+            <line x1="128" y1="66" x2="128" y2="72" stroke="#334155" stroke-width="3"/>
+          </svg>
+        `
+      },
+      bathroom: {
+        id: 'bathroom',
+        label: 'bathroom',
+        bg: '#F0F9FF',
+        border: '#7DD3FC',
+        pillBg: '#E0F2FE',
+        pillText: '#0369A1',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Mirror & Sink -->
+            <rect x="22" y="12" width="28" height="34" rx="14" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.2"/>
+            <line x1="30" y1="22" x2="40" y2="32" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M18 56 H54 Q50 70 36 70 Q22 70 18 56 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+            <rect x="32" y="70" width="8" height="26" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.8"/>
+            <!-- Bathtub & Showerhead -->
+            <path d="M156 94 V22 Q156 14 146 14 Q138 14 138 20" stroke="#64748B" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M133 21 H143" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+            <line x1="136" y1="26" x2="134" y2="34" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <line x1="140" y1="26" x2="140" y2="35" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="2 2"/>
+            <!-- Tub Body -->
+            <path d="M68 62 H164 V76 Q164 92 146 92 H86 Q68 92 68 76 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.4"/>
+            <rect x="64" y="58" width="104" height="6" rx="3" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8"/>
+            <!-- Cute Rubber Duck -->
+            <circle cx="96" cy="52" r="5" fill="#FACC15" stroke="#CA8A04" stroke-width="1.2"/>
+            <circle cx="100" cy="47" r="3.5" fill="#FACC15" stroke="#CA8A04" stroke-width="1.2"/>
+            <polygon points="103,47 107,48 103,49" fill="#F97316"/>
+          </svg>
+        `
+      },
+      bedroom: {
+        id: 'bedroom',
+        label: 'bedroom',
+        bg: '#FAF5FF',
+        border: '#D8B4FE',
+        pillBg: '#F3E8FF',
+        pillText: '#7E22CE',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Moon & Stars Window -->
+            <rect x="126" y="12" width="34" height="34" rx="5" fill="#1E1B4B" stroke="#7E22CE" stroke-width="2"/>
+            <circle cx="140" cy="26" r="6" fill="#FDE047"/>
+            <circle cx="151" cy="21" r="1.5" fill="#FFFFFF"/>
+            <circle cx="149" cy="34" r="1.5" fill="#FFFFFF"/>
+            <!-- Nightstand & Lamp -->
+            <rect x="16" y="66" width="26" height="28" rx="3" fill="#FDBA74" stroke="#C2410C" stroke-width="2"/>
+            <polygon points="21,54 37,54 33,40 25,40" fill="#F472B6" stroke="#BE185D" stroke-width="1.8"/>
+            <line x1="29" y1="54" x2="29" y2="66" stroke="#9A3412" stroke-width="2.5"/>
+            <!-- Cozy Bed -->
+            <rect x="48" y="42" width="10" height="54" rx="3" fill="#A855F7" stroke="#6B21A8" stroke-width="2"/>
+            <rect x="148" y="58" width="10" height="38" rx="3" fill="#A855F7" stroke="#6B21A8" stroke-width="2"/>
+            <rect x="58" y="64" width="90" height="24" rx="4" fill="#FFFFFF" stroke="#7E22CE" stroke-width="2"/>
+            <!-- Pillow -->
+            <rect x="61" y="54" width="22" height="11" rx="5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.6"/>
+            <!-- Blanket -->
+            <path d="M84 64 H148 V88 H84 Z" fill="#C084FC" stroke="#6B21A8" stroke-width="2"/>
+          </svg>
+        `
+      },
+      study: {
+        id: 'study',
+        label: 'study',
+        bg: '#EEF2FF',
+        border: '#A5B4FC',
+        pillBg: '#E0E7FF',
+        pillText: '#3730A3',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Tall Bookshelf -->
+            <rect x="16" y="12" width="44" height="84" rx="4" fill="#D97706" stroke="#92400E" stroke-width="2.2"/>
+            <line x1="16" y1="38" x2="60" y2="38" stroke="#92400E" stroke-width="2.2"/>
+            <line x1="16" y1="66" x2="60" y2="66" stroke="#92400E" stroke-width="2.2"/>
+            <!-- Colorful Books -->
+            <rect x="21" y="18" width="6" height="19" rx="1" fill="#EF4444"/>
+            <rect x="28" y="20" width="6" height="17" rx="1" fill="#3B82F6"/>
+            <rect x="35" y="17" width="7" height="20" rx="1" fill="#10B981"/>
+            <rect x="22" y="45" width="7" height="20" rx="1" fill="#F59E0B"/>
+            <rect x="30" y="47" width="6" height="18" rx="1" fill="#8B5CF6"/>
+            <rect x="44" y="46" width="8" height="19" rx="1" fill="#EC4899" transform="rotate(-10 44 46)"/>
+            <!-- Study Desk -->
+            <rect x="74" y="60" width="90" height="8" rx="3" fill="#B45309" stroke="#78350F" stroke-width="2"/>
+            <rect x="80" y="68" width="7" height="28" fill="#92400E"/>
+            <rect x="151" y="68" width="7" height="28" fill="#92400E"/>
+            <!-- Computer Monitor -->
+            <rect x="104" y="30" width="36" height="24" rx="3" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+            <rect x="107" y="33" width="30" height="18" rx="1.5" fill="#DBEAFE"/>
+            <rect x="119" y="54" width="6" height="6" fill="#475569"/>
+            <!-- Desk Chair -->
+            <rect x="108" y="72" width="26" height="6" rx="3" fill="#4F46E5"/>
+            <line x1="121" y1="78" x2="121" y2="94" stroke="#312E81" stroke-width="3"/>
+            <line x1="111" y1="94" x2="131" y2="94" stroke="#312E81" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      garage: {
+        id: 'garage',
+        label: 'garage',
+        bg: '#F8FAFC',
+        border: '#CBD5E1',
+        pillBg: '#E2E8F0',
+        pillText: '#334155',
+        svg: `
+          <svg viewBox="0 0 180 110" class="w-full h-full max-h-[115px]">
+            <!-- Garage Door Slats Header -->
+            <rect x="16" y="10" width="148" height="22" rx="3" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
+            <line x1="16" y1="17" x2="164" y2="17" stroke="#94A3B8" stroke-width="1.5"/>
+            <line x1="16" y1="24" x2="164" y2="24" stroke="#94A3B8" stroke-width="1.5"/>
+            <!-- Bicycle -->
+            <circle cx="32" cy="84" r="11" fill="none" stroke="#475569" stroke-width="2.5"/>
+            <circle cx="62" cy="84" r="11" fill="none" stroke="#475569" stroke-width="2.5"/>
+            <path d="M32 84 L44 68 H56 L62 84 M44 68 L48 84 H32" stroke="#0EA5E9" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+            <!-- Family Car -->
+            <path d="M84 64 L96 46 H138 L152 64 H164 Q168 64 168 70 V82 H76 V70 Q76 64 84 64 Z" fill="#EF4444" stroke="#991B1B" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M99 50 H135 L144 63 H90 Z" fill="#BAE6FD" stroke="#991B1B" stroke-width="1.6"/>
+            <!-- Car Wheels -->
+            <circle cx="98" cy="84" r="11" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="98" cy="84" r="5" fill="#CBD5E1"/>
+            <circle cx="146" cy="84" r="11" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="146" cy="84" r="5" fill="#CBD5E1"/>
+          </svg>
+        `
+      },
+      yard: {
+        id: 'yard',
+        label: 'yard',
+        bg: '#ECFDF5',
+        border: '#6EE7B7',
+        pillBg: '#D1FAE5',
+        pillText: '#047857',
+        svg: `
+          <svg viewBox="0 0 130 160" class="w-full h-full max-h-[185px]">
+            <!-- Bright Sun -->
+            <circle cx="98" cy="24" r="14" fill="#FDE047" stroke="#EAB308" stroke-width="2"/>
+            <!-- Green Lawn -->
+            <path d="M6 126 Q65 114 124 126 V154 H6 Z" fill="#4ADE80" stroke="#16A34A" stroke-width="2"/>
+            <!-- White Picket Fence -->
+            <rect x="10" y="108" width="110" height="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+            <rect x="16" y="96" width="8" height="32" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+            <rect x="34" y="96" width="8" height="32" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+            <rect x="52" y="96" width="8" height="32" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+            <!-- Leafy Tree -->
+            <rect x="86" y="76" width="12" height="52" rx="3" fill="#92400E" stroke="#78350F" stroke-width="2"/>
+            <circle cx="92" cy="58" r="24" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+            <circle cx="76" cy="68" r="16" fill="#4ADE80" stroke="#15803D" stroke-width="2"/>
+            <circle cx="106" cy="68" r="15" fill="#16A34A" stroke="#15803D" stroke-width="2"/>
+            <!-- Flowers -->
+            <line x1="28" y1="142" x2="28" y2="132" stroke="#15803D" stroke-width="2"/>
+            <circle cx="28" cy="130" r="4" fill="#F43F5E"/>
+            <circle cx="28" cy="130" r="1.5" fill="#FDE047"/>
+            <line x1="56" y1="145" x2="56" y2="135" stroke="#15803D" stroke-width="2"/>
+            <circle cx="56" cy="133" r="4" fill="#F59E0B"/>
+            <circle cx="56" cy="133" r="1.5" fill="#FFFFFF"/>
+          </svg>
+        `
+      }
+    };
+
+    const FAMILY_MEMBERS = [
+      {
+        id: 'mother',
+        label: 'mother',
+        pronoun: 'she',
+        ringColor: '#F472B6',
+        bgTint: '#FDF2F8',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <path d="M16 32 C16 14 48 14 48 32 L50 48 H14 Z" fill="#78350F"/>
+            <circle cx="32" cy="31" r="13" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <path d="M19 28 Q32 16 45 28" fill="#78350F"/>
+            <circle cx="27.5" cy="30" r="1.6" fill="#1E293B"/>
+            <circle cx="36.5" cy="30" r="1.6" fill="#1E293B"/>
+            <path d="M28 36 Q32 40 36 36" stroke="#BE185D" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M18 56 Q32 44 46 56 Z" fill="#EC4899"/>
+          </svg>
+        `
+      },
+      {
+        id: 'father',
+        label: 'father',
+        pronoun: 'he',
+        ringColor: '#38BDF8',
+        bgTint: '#F0F9FF',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <circle cx="32" cy="31" r="13" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <path d="M19 26 C19 15 45 15 45 26 Q32 21 19 26 Z" fill="#451A03"/>
+            <circle cx="27.5" cy="30" r="1.6" fill="#1E293B"/>
+            <circle cx="36.5" cy="30" r="1.6" fill="#1E293B"/>
+            <path d="M28 36 Q32 39.5 36 36" stroke="#92400E" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M17 56 Q32 44 47 56 Z" fill="#0284C7"/>
+          </svg>
+        `
+      },
+      {
+        id: 'brother',
+        label: 'brother',
+        pronoun: 'he',
+        ringColor: '#34D399',
+        bgTint: '#ECFDF5',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <circle cx="32" cy="32" r="12" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <path d="M20 27 L24 18 L30 22 L35 17 L40 22 L44 27 Q32 23 20 27 Z" fill="#92400E"/>
+            <circle cx="28" cy="31" r="1.6" fill="#1E293B"/>
+            <circle cx="36" cy="31" r="1.6" fill="#1E293B"/>
+            <path d="M28.5 36.5 Q32 40 35.5 36.5" stroke="#92400E" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M19 56 Q32 45 45 56 Z" fill="#10B981"/>
+          </svg>
+        `
+      },
+      {
+        id: 'sister',
+        label: 'sister',
+        pronoun: 'she',
+        ringColor: '#FB923C',
+        bgTint: '#FFF7ED',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <circle cx="17" cy="27" r="6" fill="#B45309"/>
+            <circle cx="47" cy="27" r="6" fill="#B45309"/>
+            <circle cx="32" cy="32" r="12" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <path d="M20 28 Q32 17 44 28" fill="#B45309"/>
+            <circle cx="28" cy="31" r="1.6" fill="#1E293B"/>
+            <circle cx="36" cy="31" r="1.6" fill="#1E293B"/>
+            <path d="M28.5 36.5 Q32 40 35.5 36.5" stroke="#C2410C" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M19 56 Q32 45 45 56 Z" fill="#F97316"/>
+          </svg>
+        `
+      },
+      {
+        id: 'grandpa',
+        label: 'grandpa',
+        pronoun: 'he',
+        ringColor: '#818CF8',
+        bgTint: '#EEF2FF',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <circle cx="19" cy="26" r="4.5" fill="#CBD5E1"/>
+            <circle cx="45" cy="26" r="4.5" fill="#CBD5E1"/>
+            <circle cx="32" cy="31" r="13" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <circle cx="27.5" cy="30" r="3.5" fill="none" stroke="#334155" stroke-width="1.5"/>
+            <circle cx="36.5" cy="30" r="3.5" fill="none" stroke="#334155" stroke-width="1.5"/>
+            <line x1="31" y1="30" x2="33" y2="30" stroke="#334155" stroke-width="1.5"/>
+            <path d="M27 36.5 Q32 34.5 37 36.5" stroke="#CBD5E1" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+            <path d="M17 56 Q32 44 47 56 Z" fill="#6366F1"/>
+          </svg>
+        `
+      },
+      {
+        id: 'grandma',
+        label: 'grandma',
+        pronoun: 'she',
+        ringColor: '#C084FC',
+        bgTint: '#FAF5FF',
+        avatarSvg: `
+          <svg viewBox="0 0 64 64" class="w-10 h-10">
+            <circle cx="32" cy="15" r="6.5" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2"/>
+            <circle cx="32" cy="31" r="13" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+            <path d="M19 27 Q32 16 45 27" fill="#E2E8F0"/>
+            <circle cx="27.5" cy="30" r="3.2" fill="none" stroke="#475569" stroke-width="1.4"/>
+            <circle cx="36.5" cy="30" r="3.2" fill="none" stroke="#475569" stroke-width="1.4"/>
+            <path d="M28 36.5 Q32 40 36 36.5" stroke="#9333EA" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M17 56 Q32 44 47 56 Z" fill="#A855F7"/>
+          </svg>
+        `
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. HOUSE EXTERIOR PALETTES & APPLICATION STATE
+     * =========================================================================
+     */
+    const HOUSE_PALETTES = [
+      {
+        roofGrad: 'linear-gradient(180deg, #E27860 0%, #C85A42 100%)',
+        chimney: '#B8523B',
+        chimneyDark: '#9E422D',
+        chimneyBorder: '#8F3B28',
+        wallBg: '#FFFDF9',
+        wallBorder: '#C9BFA9'
+      },
+      {
+        roofGrad: 'linear-gradient(180deg, #4F86C6 0%, #3769A3 100%)',
+        chimney: '#3E72AF',
+        chimneyDark: '#2C5687',
+        chimneyBorder: '#244770',
+        wallBg: '#FDFEFF',
+        wallBorder: '#B8C8DC'
+      },
+      {
+        roofGrad: 'linear-gradient(180deg, #4E9F78 0%, #377D5B 100%)',
+        chimney: '#3B8461',
+        chimneyDark: '#2B664A',
+        chimneyBorder: '#21523B',
+        wallBg: '#FCFEFD',
+        wallBorder: '#B7D1C3'
+      },
+      {
+        roofGrad: 'linear-gradient(180deg, #D98A3C 0%, #B86D24 100%)',
+        chimney: '#C27429',
+        chimneyDark: '#9E5B1B',
+        chimneyBorder: '#854B14',
+        wallBg: '#FFFDF8',
+        wallBorder: '#D8C7AE'
+      },
+      {
+        roofGrad: 'linear-gradient(180deg, #8B6BB8 0%, #6D4F99 100%)',
+        chimney: '#7657A3',
+        chimneyDark: '#5B4082',
+        chimneyBorder: '#4A336B',
+        wallBg: '#FEFCFF',
+        wallBorder: '#C9BFD8'
+      }
+    ];
+
+    const state = {
+      isLocked: false,
+      showRoomLabels: true,
+      activePronoun: 'he', // 'he' | 'she'
+      houseCode: '0000',
+      paletteIndex: 0,
+      selectedRooms: [],
+      enteredDigits: '',
+      tokenElements: new Map(), // id -> DOM element
+      dockSlots: new Map(),     // id -> dock slot DOM element
+      tokenPositions: new Map() // id -> { x, y, isDocked }
+    };
+
+    /**
+     * =========================================================================
+     * 3. DETERMINISTIC 4-DIGIT SEEDED HOUSE GENERATOR (0000–9999)
+     * =========================================================================
+     */
+    function createSeededRng(seedInt) {
+      // Mulberry32 deterministic PRNG so any 4-digit code produces the exact same house
+      let a = (seedInt + 1) * 2654435761 >>> 0;
+      return function () {
+        a |= 0;
+        a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function formatFourDigitCode(num) {
+      const normalized = ((Math.floor(Number(num)) % 10000) + 10000) % 10000;
+      return String(normalized).padStart(4, '0');
+    }
+
+    function generateHouseFromCode(codeInput) {
+      const codeStr = formatFourDigitCode(codeInput);
+      const seedInt = parseInt(codeStr, 10);
+      const rng = createSeededRng(seedInt);
+
+      state.houseCode = codeStr;
+      document.getElementById('houseCodeDisplay').textContent = codeStr;
+
+      // Deterministic house exterior palette
+      state.paletteIndex = Math.floor(rng() * HOUSE_PALETTES.length);
+
+      // Deterministic Fisher-Yates shuffle of all 8 rooms
+      const allRoomIds = Object.keys(ROOMS_DATA);
+      const shuffled = [...allRoomIds];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+
+      // Deterministic room count (4, 5, or 6 rooms)
+      const roomCount = Math.floor(rng() * 3) + 4;
+      state.selectedRooms = shuffled.slice(0, roomCount);
+
+      renderHouse();
+    }
+
+    function generateRandomHouse() {
+      let nextNum = Math.floor(Math.random() * 10000);
+      // Avoid repeating the exact same 4-digit code consecutively
+      if (formatFourDigitCode(nextNum) === state.houseCode) {
+        nextNum = (nextNum + 137) % 10000;
+      }
+      generateHouseFromCode(nextNum);
+    }
+
+    function renderHouse() {
+      const roomsGrid = document.getElementById('roomsGrid');
+      const houseBuilding = document.getElementById('houseBuilding');
+      const yardSlot = document.getElementById('yardSlot');
+
+      // Apply deterministic house roof & wall palette
+      const palette = HOUSE_PALETTES[state.paletteIndex] || HOUSE_PALETTES[0];
+      const roofShape = document.getElementById('houseRoofShape');
+      const chimney = document.getElementById('houseChimney');
+      const chimneyCap = document.getElementById('houseChimneyCap');
+      const atticWindow = document.getElementById('houseAtticWindow');
+      const atticPaneH = document.getElementById('houseAtticPaneH');
+      const atticPaneV = document.getElementById('houseAtticPaneV');
+
+      if (roofShape) roofShape.style.background = palette.roofGrad;
+      if (chimney) {
+        chimney.style.backgroundColor = palette.chimney;
+        chimney.style.borderColor = palette.chimneyBorder;
+      }
+      if (chimneyCap) chimneyCap.style.backgroundColor = palette.chimneyDark;
+      if (atticWindow) atticWindow.style.borderColor = palette.chimneyDark;
+      if (atticPaneH) atticPaneH.style.backgroundColor = palette.chimneyDark;
+      if (atticPaneV) atticPaneV.style.backgroundColor = palette.chimneyDark;
+      if (roomsGrid) {
+        roomsGrid.style.backgroundColor = palette.wallBg;
+        roomsGrid.style.borderColor = palette.wallBorder;
+      }
+
+      const hasYard = state.selectedRooms.includes('yard');
+      const indoorRooms = state.selectedRooms.filter(r => r !== 'yard');
+
+      // Adjust house width depending on whether the outdoor yard is shown beside it
+      if (hasYard) {
+        houseBuilding.style.width = '72%';
+        yardSlot.classList.remove('hidden');
+        yardSlot.classList.add('flex');
+      } else {
+        houseBuilding.style.width = '100%';
+        yardSlot.classList.add('hidden');
+        yardSlot.classList.remove('flex');
+      }
+
+      // Configure 2-row grid columns cleanly based on indoor room count (3 to 6 rooms)
+      const cols = indoorRooms.length <= 4 ? 2 : 3;
+      roomsGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      roomsGrid.style.gridTemplateRows = `repeat(2, minmax(0, 1fr))`;
+
+      // Render Indoor Rooms
+      roomsGrid.innerHTML = indoorRooms.map((roomId, idx) => {
+        const room = ROOMS_DATA[roomId];
+        // If 3 or 5 indoor rooms, let the last room span 2 columns nicely on bottom row
+        const shouldSpanTwo = (indoorRooms.length === 3 && idx === 2) || (indoorRooms.length === 5 && idx === 4);
+        const spanClass = shouldSpanTwo ? 'col-span-2' : '';
+
+        return `
+          <div data-room="${room.id}"
+            class="room-box ${spanClass} relative rounded-2xl border-2 p-2 flex flex-col items-center justify-between overflow-hidden"
+            style="background-color: ${room.bg}; border-color: ${room.border};">
+            
+            <!-- Room Label Pill -->
+            <div class="room-label-pill z-10 px-3 py-0.5 rounded-full font-display font-bold text-xs md:text-sm tracking-wide shadow-xs transition-opacity duration-200 ${state.showRoomLabels ? 'opacity-100' : 'opacity-0'}"
+              style="background-color: ${room.pillBg}; color: ${room.pillText};">
+              ${room.label}
+            </div>
+
+            <!-- Custom Room Furniture Illustration -->
+            <div class="w-full flex-1 flex items-center justify-center pointer-events-none px-1">
+              ${room.svg}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Outdoor Yard if selected
+      if (hasYard) {
+        const yard = ROOMS_DATA['yard'];
+        yardSlot.innerHTML = `
+          <div data-room="yard"
+            class="room-box w-full h-full relative rounded-3xl border-2 p-2.5 flex flex-col items-center justify-between shadow-md overflow-hidden"
+            style="background-color: ${yard.bg}; border-color: ${yard.border};">
+            
+            <div class="room-label-pill z-10 px-3 py-0.5 rounded-full font-display font-bold text-xs md:text-sm tracking-wide shadow-xs transition-opacity duration-200 ${state.showRoomLabels ? 'opacity-100' : 'opacity-0'}"
+              style="background-color: ${yard.pillBg}; color: ${yard.pillText};">
+              ${yard.label}
+            </div>
+
+            <div class="w-full flex-1 flex items-center justify-center pointer-events-none">
+              ${yard.svg}
+            </div>
+          </div>
+        `;
+      } else {
+        yardSlot.innerHTML = '';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. FAMILY TOKENS & FREE POINTER-EVENT DRAG-AND-DROP ENGINE
+     * =========================================================================
+     */
+    function initFamilyTokens() {
+      const dockGrid = document.getElementById('tokenDockGrid');
+      const floatingLayer = document.getElementById('floatingTokenLayer');
+
+      dockGrid.innerHTML = '';
+      floatingLayer.innerHTML = '';
+
+      FAMILY_MEMBERS.forEach(member => {
+        // 1. Create Dock Slot Placeholder
+        const slot = document.createElement('div');
+        slot.className = 'w-full h-full min-h-[68px] rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 flex items-center justify-center relative';
+        slot.dataset.slotFor = member.id;
+        dockGrid.appendChild(slot);
+        state.dockSlots.set(member.id, slot);
+
+        // 2. Create Floating Draggable Token
+        const token = document.createElement('div');
+        token.id = `token-${member.id}`;
+        token.dataset.memberId = member.id;
+        token.dataset.pronoun = member.pronoun;
+        token.className = 'family-token pointer-events-auto fixed rounded-2xl bg-white border-2 px-2 py-1.5 flex flex-col items-center justify-center shadow-md';
+        token.style.borderColor = member.ringColor;
+        token.style.backgroundColor = '#FFFFFF';
+        token.style.width = '76px';
+        token.style.zIndex = '60';
+
+        token.innerHTML = `
+          <div class="token-lock-badge hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white items-center justify-center shadow-xs border border-white pointer-events-none">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3a3 3 0 00-3 3v6.75a3 3 0 003 3h10.5a3 3 0 003-3v-6.75a3 3 0 00-3-3v-3c0-2.9-2.35-5.25-5.25-5.25zm3.75 8.25v-3a3.75 3.75 0 10-7.5 0v3h7.5z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <div class="w-11 h-11 rounded-full flex items-center justify-center pointer-events-none" style="background-color: ${member.bgTint};">
+            ${member.avatarSvg}
+          </div>
+          <span class="mt-0.5 font-display font-bold text-xs text-slate-800 leading-none tracking-tight pointer-events-none">
+            ${member.label}
+          </span>
+        `;
+
+        floatingLayer.appendChild(token);
+        state.tokenElements.set(member.id, token);
+        state.tokenPositions.set(member.id, { x: 0, y: 0, isDocked: true });
+
+        attachDragHandlers(token, member);
+      });
+
+      // Position tokens onto their dock slots after layout settles
+      requestAnimationFrame(() => snapAllTokensToDock(false));
+    }
+
+    function snapAllTokensToDock(animate = true) {
+      FAMILY_MEMBERS.forEach(member => {
+        const token = state.tokenElements.get(member.id);
+        const slot = state.dockSlots.get(member.id);
+        if (!token || !slot) return;
+
+        const slotRect = slot.getBoundingClientRect();
+        const tokenRect = token.getBoundingClientRect();
+
+        const targetX = slotRect.left + (slotRect.width - tokenRect.width) / 2;
+        const targetY = slotRect.top + (slotRect.height - tokenRect.height) / 2;
+
+        if (animate) {
+          token.classList.add('returning');
+          setTimeout(() => token.classList.remove('returning'), 400);
+        }
+
+        token.style.left = `${targetX}px`;
+        token.style.top = `${targetY}px`;
+        state.tokenPositions.set(member.id, { x: targetX, y: targetY, isDocked: true });
+      });
+    }
+
+    let highestZIndex = 70;
+
+    function attachDragHandlers(token, member) {
+      let isDragging = false;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      token.addEventListener('pointerdown', (e) => {
+        if (state.isLocked) return;
+        e.preventDefault();
+        isDragging = true;
+        token.setPointerCapture(e.pointerId);
+
+        // Bring dragged token to top layer
+        highestZIndex += 1;
+        token.style.zIndex = highestZIndex;
+        token.classList.remove('returning');
+        token.classList.add('dragging');
+
+        // Automatically sync the Visual Guide's he/she highlight to the selected family member!
+        setPronounHighlight(member.pronoun);
+
+        const rect = token.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+      });
+
+      token.addEventListener('pointermove', (e) => {
+        if (!isDragging || state.isLocked) return;
+        e.preventDefault();
+
+        const tokenRect = token.getBoundingClientRect();
+        const maxX = window.innerWidth - tokenRect.width;
+        const maxY = window.innerHeight - tokenRect.height;
+
+        // Keep token cleanly inside viewport bounds
+        const nextX = Math.max(4, Math.min(maxX - 4, e.clientX - offsetX));
+        const nextY = Math.max(4, Math.min(maxY - 4, e.clientY - offsetY));
+
+        token.style.left = `${nextX}px`;
+        token.style.top = `${nextY}px`;
+
+        highlightHoveredRoom(e.clientX, e.clientY);
+      });
+
+      const endDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        token.classList.remove('dragging');
+        clearRoomHighlights();
+
+        const rect = token.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        // Check if dropped close to its own dock slot -> snap neatly into dock
+        const ownSlot = state.dockSlots.get(member.id);
+        const slotRect = ownSlot.getBoundingClientRect();
+        const isOverOwnSlot =
+          centerX >= slotRect.left - 10 &&
+          centerX <= slotRect.right + 10 &&
+          centerY >= slotRect.top - 10 &&
+          centerY <= slotRect.bottom + 10;
+
+        if (isOverOwnSlot) {
+          const targetX = slotRect.left + (slotRect.width - rect.width) / 2;
+          const targetY = slotRect.top + (slotRect.height - rect.height) / 2;
+          token.classList.add('returning');
+          setTimeout(() => token.classList.remove('returning'), 380);
+          token.style.left = `${targetX}px`;
+          token.style.top = `${targetY}px`;
+          state.tokenPositions.set(member.id, { x: targetX, y: targetY, isDocked: true });
+        } else {
+          // Stay freely wherever the student/teacher dropped it on the screen!
+          state.tokenPositions.set(member.id, { x: rect.left, y: rect.top, isDocked: false });
+        }
+      };
+
+      token.addEventListener('pointerup', endDrag);
+      token.addEventListener('pointercancel', endDrag);
+    }
+
+    function highlightHoveredRoom(clientX, clientY) {
+      const rooms = document.querySelectorAll('.room-box');
+      rooms.forEach(roomEl => {
+        const r = roomEl.getBoundingClientRect();
+        const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+        roomEl.classList.toggle('highlight-drop', inside);
+      });
+    }
+
+    function clearRoomHighlights() {
+      document.querySelectorAll('.room-box.highlight-drop').forEach(el => {
+        el.classList.remove('highlight-drop');
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 5. CONTROLS & VISUAL SCAFFOLDING INTERACTIONS
+     * =========================================================================
+     */
+    function setScreenLocked(locked) {
+      state.isLocked = locked;
+
+      const lockBtn = document.getElementById('lockToggleBtn');
+      const lockBtnText = document.getElementById('lockBtnText');
+      const lockBtnIcon = document.getElementById('lockBtnIcon');
+      const lockedBadge = document.getElementById('lockedStatusBadge');
+      const lockableControls = document.querySelectorAll('.lockable-control');
+
+      lockBtn.setAttribute('aria-pressed', String(locked));
+
+      if (locked) {
+        // Style Lock button as prominent "Unlock" action in rose/red
+        lockBtn.className = 'btn-tactile flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs md:text-sm border border-rose-700 shadow-sm';
+        lockBtnText.textContent = 'Unlock';
+        lockBtnIcon.innerHTML = `
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        `;
+
+        lockedBadge.classList.remove('hidden');
+        lockedBadge.classList.add('inline-flex');
+      } else {
+        // Style Lock button back to unlocked emerald state
+        lockBtn.className = 'btn-tactile flex items-center gap-1.5 px-3.5 py-1.5 md:px-4 md:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs md:text-sm border border-emerald-700 shadow-sm';
+        lockBtnText.textContent = 'Lock';
+        lockBtnIcon.innerHTML = `
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        `;
+
+        lockedBadge.classList.add('hidden');
+        lockedBadge.classList.remove('inline-flex');
+      }
+
+      // Disable or enable all other classroom buttons and pronoun switcher
+      lockableControls.forEach(ctrl => {
+        ctrl.classList.toggle('control-locked', locked);
+        ctrl.setAttribute('aria-disabled', String(locked));
+        if (ctrl.tagName === 'BUTTON') {
+          ctrl.disabled = locked;
+        }
+      });
+
+      // Visually lock/unlock all family tokens
+      state.tokenElements.forEach(token => {
+        token.classList.toggle('locked', locked);
+        const badge = token.querySelector('.token-lock-badge');
+        if (badge) {
+          badge.classList.toggle('hidden', !locked);
+          badge.classList.toggle('flex', locked);
+        }
+      });
+    }
+
+    function setPronounHighlight(pronoun) {
+      state.activePronoun = pronoun;
+      const chipHe = document.getElementById('chipHe');
+      const chipShe = document.getElementById('chipShe');
+      const targetLower = document.querySelectorAll('.pronoun-target');
+      const targetCap = document.querySelectorAll('.pronoun-target-cap');
+
+      if (pronoun === 'he') {
+        chipHe.className = 'px-2 py-0.5 rounded-full bg-blue-600 text-white transition-colors';
+        chipShe.className = 'px-2 py-0.5 rounded-full text-slate-600 transition-colors';
+        targetLower.forEach(el => (el.textContent = 'he'));
+        targetCap.forEach(el => (el.textContent = 'He'));
+      } else {
+        chipShe.className = 'px-2 py-0.5 rounded-full bg-pink-600 text-white transition-colors';
+        chipHe.className = 'px-2 py-0.5 rounded-full text-slate-600 transition-colors';
+        targetLower.forEach(el => (el.textContent = 'she'));
+        targetCap.forEach(el => (el.textContent = 'She'));
+      }
+    }
+
+    function setupUIControls() {
+      // 0. Lock / Unlock Screen Toggle
+      document.getElementById('lockToggleBtn').addEventListener('click', () => {
+        setScreenLocked(!state.isLocked);
+      });
+
+      // 1. New House Button
+      document.getElementById('newHouseBtn').addEventListener('click', () => {
+        if (state.isLocked) return;
+        generateRandomHouse();
+      });
+
+      // 2. Reset Tokens Button
+      document.getElementById('resetTokensBtn').addEventListener('click', () => {
+        if (state.isLocked) return;
+        snapAllTokensToDock(true);
+      });
+
+      // 3. Hide / Show Room Names Toggle
+      const toggleBtn = document.getElementById('toggleLabelsBtn');
+      const toggleText = document.getElementById('toggleLabelsText');
+      toggleBtn.addEventListener('click', () => {
+        if (state.isLocked) return;
+        state.showRoomLabels = !state.showRoomLabels;
+        toggleText.textContent = state.showRoomLabels ? 'Hide Room Names' : 'Show Room Names';
+
+        document.querySelectorAll('.room-label-pill').forEach(pill => {
+          pill.classList.toggle('opacity-100', state.showRoomLabels);
+          pill.classList.toggle('opacity-0', !state.showRoomLabels);
+        });
+      });
+
+      // 4. Interactive Pronoun Toggle (he / she) in Scaffolding Guide
+      document.getElementById('pronounToggleBtn').addEventListener('click', () => {
+        if (state.isLocked) return;
+        setPronounHighlight(state.activePronoun === 'he' ? 'she' : 'he');
+      });
+
+      // 4b. Progress Checkboxes for Ask & Answer Blocks
+      const qaSteps = [
+        { btnId: 'qaCheck1', cardId: 'qaStep1Card' },
+        { btnId: 'qaCheck2', cardId: 'qaStep2Card' }
+      ];
+
+      function setStepChecked(btn, card, checked) {
+        btn.setAttribute('aria-checked', String(checked));
+        const checkIcon = btn.querySelector('svg');
+        if (checked) {
+          btn.classList.remove('bg-white', 'border-slate-300');
+          btn.classList.add('bg-emerald-500', 'border-emerald-600');
+          if (checkIcon) checkIcon.classList.remove('opacity-0');
+          card.classList.add('completed');
+        } else {
+          btn.classList.add('bg-white', 'border-slate-300');
+          btn.classList.remove('bg-emerald-500', 'border-emerald-600');
+          if (checkIcon) checkIcon.classList.add('opacity-0');
+          card.classList.remove('completed');
+        }
+      }
+
+      qaSteps.forEach(({ btnId, cardId }) => {
+        const btn = document.getElementById(btnId);
+        const card = document.getElementById(cardId);
+        btn.addEventListener('click', () => {
+          if (state.isLocked) return;
+          const nextChecked = btn.getAttribute('aria-checked') !== 'true';
+          setStepChecked(btn, card, nextChecked);
+        });
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        if (state.isLocked) return;
+        qaSteps.forEach(({ btnId, cardId }) => {
+          setStepChecked(document.getElementById(btnId), document.getElementById(cardId), false);
+        });
+      });
+
+      // 5. 4-Digit House Code Modal & Touch Keypad Controls
+      const loadCodeModal = document.getElementById('loadCodeModal');
+      const digitSlots = document.querySelectorAll('#codeDigitBoxes .digit-slot');
+      const confirmLoadBtn = document.getElementById('confirmLoadCodeBtn');
+
+      function updateDigitSlotsUI() {
+        const digits = state.enteredDigits;
+        digitSlots.forEach((slot, idx) => {
+          const char = digits[idx];
+          if (char !== undefined) {
+            slot.textContent = char;
+            slot.className = 'digit-slot h-14 rounded-2xl border-2 border-amber-500 bg-amber-50 flex items-center justify-center font-display text-2xl font-bold text-amber-950 shadow-inner';
+          } else if (idx === digits.length) {
+            slot.textContent = '_';
+            slot.className = 'digit-slot h-14 rounded-2xl border-2 border-amber-400 bg-amber-50/50 flex items-center justify-center font-display text-2xl font-bold text-amber-500 shadow-inner';
+          } else {
+            slot.textContent = '_';
+            slot.className = 'digit-slot h-14 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-center font-display text-2xl font-bold text-slate-400 shadow-inner';
+          }
+        });
+        confirmLoadBtn.disabled = digits.length !== 4;
+      }
+
+      function openLoadCodeModal() {
+        if (state.isLocked) return;
+        state.enteredDigits = '';
+        updateDigitSlotsUI();
+        loadCodeModal.classList.remove('hidden');
+        loadCodeModal.classList.add('flex');
+      }
+
+      function closeLoadCodeModal() {
+        loadCodeModal.classList.add('hidden');
+        loadCodeModal.classList.remove('flex');
+      }
+
+      function appendDigit(digit) {
+        if (state.enteredDigits.length < 4) {
+          state.enteredDigits += digit;
+          updateDigitSlotsUI();
+        }
+      }
+
+      function backspaceDigit() {
+        if (state.enteredDigits.length > 0) {
+          state.enteredDigits = state.enteredDigits.slice(0, -1);
+          updateDigitSlotsUI();
+        }
+      }
+
+      function submitHouseCode() {
+        if (state.enteredDigits.length === 4) {
+          generateHouseFromCode(state.enteredDigits);
+          closeLoadCodeModal();
+        }
+      }
+
+      document.getElementById('openLoadCodeBtn').addEventListener('click', openLoadCodeModal);
+      document.getElementById('closeLoadCodeBtn').addEventListener('click', closeLoadCodeModal);
+      document.getElementById('cancelLoadCodeBtn').addEventListener('click', closeLoadCodeModal);
+      document.getElementById('confirmLoadCodeBtn').addEventListener('click', submitHouseCode);
+
+      document.querySelectorAll('#loadCodeModal .keypad-btn').forEach(btn => {
+        btn.addEventListener('click', () => appendDigit(btn.dataset.digit));
+      });
+
+      document.getElementById('keypadClearBtn').addEventListener('click', () => {
+        state.enteredDigits = '';
+        updateDigitSlotsUI();
+      });
+
+      document.getElementById('keypadBackBtn').addEventListener('click', backspaceDigit);
+
+      // Close modal when tapping backdrop outside dialog
+      loadCodeModal.addEventListener('click', (e) => {
+        if (e.target === loadCodeModal) closeLoadCodeModal();
+      });
+
+      // Physical keyboard support when Load Code modal is open on Smartboard/laptop
+      window.addEventListener('keydown', (e) => {
+        if (loadCodeModal.classList.contains('hidden')) return;
+        if (e.key >= '0' && e.key <= '9') {
+          e.preventDefault();
+          appendDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          backspaceDigit();
+        } else if (e.key === 'Enter' && state.enteredDigits.length === 4) {
+          e.preventDefault();
+          submitHouseCode();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeLoadCodeModal();
+        }
+      });
+
+      // Keep docked tokens aligned on iPad orientation change or window resize
+      window.addEventListener('resize', () => {
+        FAMILY_MEMBERS.forEach(member => {
+          const pos = state.tokenPositions.get(member.id);
+          if (pos && pos.isDocked) {
+            const token = state.tokenElements.get(member.id);
+            const slot = state.dockSlots.get(member.id);
+            const slotRect = slot.getBoundingClientRect();
+            const tokenRect = token.getBoundingClientRect();
+            const targetX = slotRect.left + (slotRect.width - tokenRect.width) / 2;
+            const targetY = slotRect.top + (slotRect.height - tokenRect.height) / 2;
+            token.style.left = `${targetX}px`;
+            token.style.top = `${targetY}px`;
+          }
+        });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 6. INITIALIZATION ON WINDOW LOAD
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateRandomHouse();
+      initFamilyTokens();
+      setupUIControls();
+    });
+  </script>
+</body>
+</html>
